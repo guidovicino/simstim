@@ -3,7 +3,8 @@
 A simple, self-hosted news aggregator. One page, one section per source,
 headlines linking straight to the original articles.
 
-Inspired by [spike.news](https://spike.news).
+Inspired by [spike.news](https://spike.news), made by
+[blackspike](https://blackspike.com).
 
 ## Run
 
@@ -78,6 +79,9 @@ of use apply to your instance.
 
 ## Credits
 
+- [spike.news](https://spike.news) by [blackspike](https://blackspike.com),
+  the news reader simstim follows in function and layout. simstim shares no
+  code with it.
 - [SortableJS](https://github.com/SortableJS/Sortable) (MIT), vendored in
   `internal/web/static/vendor/`, for drag-and-drop reordering.
 - Colour themes by their authors, listed in
