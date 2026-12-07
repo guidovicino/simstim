@@ -1,98 +1,46 @@
 # simstim configuration.
 #
 # Every setting is optional: anything you leave out falls back to the value
-# shown here. If you define at least one [[feed]], your list replaces the
-# default one entirely.
+# shown here. Unknown settings are an error.
 
-# Items shown per source before "Show more".
-items = 15
+# How often every known feed is fetched again. Go duration syntax: "1m",
+# "15m", "1h". The minimum is "1m".
+refresh = "1m"
 
-# How often every feed is fetched again. Go duration syntax: "30m", "1h".
-refresh = "15m"
+# The most feeds simstim keeps track of: the defaults plus every feed a
+# visitor has added. Feeds nobody has asked for in 30 days are dropped.
+max_feeds = 1000
 
-# One [[feed]] block per source, in the order they appear on the page.
-# The default list mirrors spike.news.
+# simstim refuses to fetch feeds from private, loopback and link-local
+# addresses, so visitors cannot use it to probe your network. Set to true
+# to allow feeds hosted on your own LAN.
+allow_private_networks = false
 
-[[feed]]
-name = "BBC News"
-url  = "https://feeds.bbci.co.uk/news/rss.xml"
+# What a visitor sees before changing anything.
+[defaults]
 
-[[feed]]
-name = "Hacker News"
-url  = "https://news.ycombinator.com/rss"
-
-[[feed]]
-name = "Reddit"
-url  = "https://www.reddit.com/.rss"
-
-[[feed]]
-name = "Lobsters"
-url  = "https://lobste.rs/rss"
-
-[[feed]]
-name = "Slashdot"
-url  = "https://rss.slashdot.org/Slashdot/slashdotMain"
-
-[[feed]]
-name = "The Register"
-url  = "https://www.theregister.com/headlines.atom"
-
-[[feed]]
-name = "The Onion"
-url  = "https://theonion.com/feed/"
-
-[[feed]]
-name = "WIRED"
-url  = "https://www.wired.com/feed/rss"
-
-[[feed]]
-name = "Core77"
-url  = "https://www.core77.com/home/rss"
-
-[[feed]]
-name = "MacRumors"
-url  = "https://feeds.macrumors.com/MacRumors-All"
-
-[[feed]]
-name = "Ars Technica"
-url  = "https://feeds.arstechnica.com/arstechnica/index"
-
-[[feed]]
-name = "Boing Boing"
-url  = "https://boingboing.net/feed"
-
-[[feed]]
-name = "Engadget"
-url  = "https://www.engadget.com/rss.xml"
-
-[[feed]]
-name = "The Guardian"
-url  = "https://www.theguardian.com/international/rss"
-
-[[feed]]
-name = "The Next Web"
-url  = "https://thenextweb.com/feed"
-
-[[feed]]
-name = "Lifehacker"
-url  = "https://lifehacker.com/feed/rss"
-
-[[feed]]
-name = "NYT World News"
-url  = "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
-
-[[feed]]
-name = "The Verge"
-url  = "https://www.theverge.com/rss/index.xml"
-
-[[feed]]
-name = "DEV Community"
-url  = "https://dev.to/feed"
-
-[[feed]]
-name = "Al Jazeera"
-url  = "https://www.aljazeera.com/xml/rss/all.xml"
-
-[[feed]]
-name = "Smashing Magazine"
-url  = "https://www.smashingmagazine.com/feed/"
+# The sources on the page, in order. Titles and websites come from the
+# feeds themselves. The list mirrors spike.news, minus Reddit, which no
+# longer offers public feeds.
+feeds = [
+  "https://feeds.bbci.co.uk/news/rss.xml?edition=uk",
+  "https://news.ycombinator.com/rss",
+  "https://lobste.rs/rss",
+  "http://rss.slashdot.org/slashdot/slashdotmain",
+  "https://www.theregister.co.uk/headlines.atom",
+  "https://theonion.com/feed/",
+  "https://www.wired.com/feed/rss",
+  "http://feeds.feedburner.com/core77/blog",
+  "http://feeds.macrumors.com/macrumors-all",
+  "http://feeds.arstechnica.com/arstechnica/index",
+  "https://boingboing.net/feed",
+  "https://www.engadget.com/rss.xml",
+  "https://www.theguardian.com/uk/rss",
+  "https://thenextweb.com/feed",
+  "https://lifehacker.com/rss",
+  "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+  "http://www.theverge.com/rss/index.xml",
+  "https://dev.to/rss",
+  "https://www.aljazeera.com/xml/rss/all.xml",
+  "https://www.smashingmagazine.com/feed",
+]

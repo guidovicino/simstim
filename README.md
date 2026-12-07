@@ -19,16 +19,21 @@ go build -o simstim ./cmd/simstim
 
 Copy [`internal/config/default.toml`](internal/config/default.toml) to
 `config.toml` and keep only what you want to change. Every setting is
-optional; a `[[feed]]` list in your file replaces the default sources.
+optional; unknown settings are an error.
 
 ```toml
-items   = 15     # headlines per source before "Show more"
-refresh = "15m"  # how often feeds are fetched again
+refresh   = "1m"   # how often every known feed is fetched again (minimum 1m)
+max_feeds = 1000   # the most feeds simstim keeps track of
+allow_private_networks = false   # true to allow feeds on your own LAN
 
-[[feed]]
-name = "Hacker News"
-url  = "https://news.ycombinator.com/rss"
+[defaults]
+feeds = [          # the sources a new visitor sees, in order
+  "https://news.ycombinator.com/rss",
+  "https://lobste.rs/rss",
+]
 ```
+
+Section titles and links come from the feeds themselves.
 
 ## License
 

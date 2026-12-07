@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>simstim</title>
   <link rel="stylesheet" href="static/style.css">
+  <script src="static/app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -13,30 +14,32 @@
   </header>
   <main id="main">
     {{- range .Sections}}
-    <section>
-      <h2>{{if .Site}}<a href="{{.Site}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}</h2>
-      {{- if .Items}}
+    <section class="feed{{if .Expanded}} expanded{{end}}" data-feed="{{.URL}}">
+      <h2>
+        <img class="icon" src="{{.Icon}}" alt="" width="16" height="16" loading="lazy">
+        <a href="{{.Site}}" target="_blank" rel="noopener">{{.Title}}</a>
+      </h2>
       <ol>
-        {{- range .Visible}}
-        <li><a href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a></li>
+        {{- range $i, $item := .Items}}
+        <li{{if ge $i $.Visible}} class="extra"{{end}}>
+          <a href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a>
+          {{- if .Comments}}
+          <a class="comments" href="{{.Comments}}" target="_blank" rel="noopener" title="Comments" aria-label="Comments">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12v8H7l-3 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          </a>
+          {{- end}}
+        </li>
         {{- end}}
       </ol>
-      {{- if .More}}
-      <details>
-        <summary>Show more</summary>
-        <ol start="{{.MoreStart}}">
-          {{- range .More}}
-          <li><a href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a></li>
-          {{- end}}
-        </ol>
-      </details>
+      {{- if .HasMore}}
+      <button type="button" class="more" aria-expanded="{{.Expanded}}">{{if .Expanded}}Show Less{{else}}Show More{{end}}</button>
       {{- end}}
-      {{- else if .Err}}
-      <p class="status">Unavailable ({{.Err}}).</p>
-      {{- else}}
-      <p class="status">Loading…</p>
+      {{- if .Err}}
+      <p class="status">Last update failed: {{.Err}}</p>
       {{- end}}
     </section>
+    {{- else}}
+    <p class="status">Fetching your feeds - check back in a minute</p>
     {{- end}}
   </main>
   <footer>

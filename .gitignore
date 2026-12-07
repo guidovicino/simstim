@@ -1,8 +1,12 @@
 # Local working notes, not part of the project.
 /PLAN.md
+/SPIKE-ANALYSIS.md
 
 # Build output.
 /simstim
 
 # Local configuration.
 /config.toml
+
+# Archived working notes.
+/.archive/

@@ -37,12 +37,13 @@ func run(listen, configPath string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	store := feeds.NewStore(cfg.Feeds, &http.Client{Timeout: 20 * time.Second})
-	go store.Run(ctx, cfg.Refresh)
+	source := feeds.RSS{Client: feeds.NewClient(cfg.AllowPrivateNetworks)}
+	registry := feeds.NewRegistry(source, cfg.Defaults.Feeds, cfg.MaxFeeds)
+	go registry.Run(ctx, cfg.Refresh)
 
 	srv := &http.Server{
 		Addr:              listen,
-		Handler:           web.New(store, cfg.Items),
+		Handler:           web.New(registry, cfg.Defaults.Feeds),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	go func() {
@@ -52,7 +53,8 @@ func run(listen, configPath string) error {
 		srv.Shutdown(shutdown)
 	}()
 
-	slog.Info("simstim listening", "addr", listen, "feeds", len(cfg.Feeds), "refresh", cfg.Refresh)
+	slog.Info("simstim listening", "addr", listen, "default_feeds", len(cfg.Defaults.Feeds),
+		"refresh", cfg.Refresh, "allow_private_networks", cfg.AllowPrivateNetworks)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

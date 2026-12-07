@@ -7,6 +7,9 @@ page, one section per source, headlines linking to the original articles. It
 adds colour themes, automatic light/dark and a font choice. It is deliberately
 small; keep it that way.
 
+If `PLAN.md` exists locally, it is the current specification and overrides
+this file where they disagree.
+
 ## Commands
 
 The Go toolchain version is pinned in `mise.toml` (`mise install` provides it).
@@ -36,8 +39,8 @@ internal/web/       HTTP handlers, HTML templates, static assets (embedded)
 - Dependencies: the only direct ones are `mmcdole/gofeed` and
   `BurntSushi/toml`. Do not add another without a strong reason; prefer the
   standard library.
-- No JavaScript is required for any feature. Native HTML (`<details>`, forms)
-  and CSS (`prefers-color-scheme`) come first.
+- Pages are rendered on the server. Client-side JavaScript is plain, with no
+  framework and no build step; prefer native HTML and CSS where they suffice.
 - No database. State lives in memory and is rebuilt on start.
 - Every internal URL is relative, so simstim works behind any reverse proxy
   and under a sub-path. Never emit absolute internal links.
