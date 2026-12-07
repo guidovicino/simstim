@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -14,24 +15,37 @@ import (
 
 	"github.com/guidovicino/simstim/internal/config"
 	"github.com/guidovicino/simstim/internal/feeds"
+	"github.com/guidovicino/simstim/internal/theme"
 	"github.com/guidovicino/simstim/internal/web"
+	"github.com/guidovicino/simstim/themes"
 )
 
 func main() {
 	listen := flag.String("listen", ":8080", "address to listen on")
 	configPath := flag.String("config", "", "path to config.toml (built-in defaults when empty)")
+	themesDir := flag.String("themes", "", "directory of extra colour themes (none when empty)")
 	flag.Parse()
 
-	if err := run(*listen, *configPath); err != nil {
+	if err := run(*listen, *configPath, *themesDir); err != nil {
 		slog.Error("simstim stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(listen, configPath string) error {
+func run(listen, configPath, themesDir string) error {
 	cfg, err := config.Load(configPath)
 	if err != nil {
 		return err
+	}
+	set := theme.Load(themes.FS, themesDir)
+	d := cfg.Defaults
+	for _, want := range []struct{ key, name, mode string }{
+		{"theme_dark", d.ThemeDark, "dark"},
+		{"theme_light", d.ThemeLight, "light"},
+	} {
+		if t, ok := set.Get(want.name); !ok || t.Mode != want.mode {
+			return fmt.Errorf("defaults.%s: no %s theme called %q", want.key, want.mode, want.name)
+		}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -47,8 +61,14 @@ func run(listen, configPath string) error {
 	}
 
 	srv := &http.Server{
-		Addr:              listen,
-		Handler:           web.New(registry, search, cfg.Defaults.Feeds),
+		Addr: listen,
+		Handler: web.New(web.Options{
+			Registry: registry,
+			Search:   search,
+			Feeds:    d.Feeds,
+			Themes:   set,
+			Prefs:    web.Prefs{ThemeDark: d.ThemeDark, ThemeLight: d.ThemeLight, Mode: d.Mode, Font: d.Font, Size: d.Size},
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	go func() {

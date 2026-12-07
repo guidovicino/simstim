@@ -1,0 +1,17 @@
+# Nord, by Sven Greb. Licence: MIT.
+# https://github.com/nordtheme/nord
+
+name = "Nord"
+mode = "dark"
+
+background         = "#2e3440"
+foreground         = "#d8dee9"
+accent             = "#88c0d0"
+lighter_background = "#3b4252"
+bright_foreground  = "#eceff4"
+red                = "#bf616a"
+green              = "#a3be8c"
+yellow             = "#ebcb8b"
+blue               = "#81a1c1"
+magenta            = "#b48ead"
+cyan               = "#88c0d0"

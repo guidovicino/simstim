@@ -1,0 +1,18 @@
+# Solarized Dark, by Ethan Schoonover. Licence: MIT.
+# https://github.com/altercation/solarized
+
+name = "Solarized Dark"
+mode = "dark"
+
+background         = "#002b36"
+foreground         = "#839496"
+accent             = "#268bd2"
+lighter_background = "#073642"
+muted              = "#586e75"
+bright_foreground  = "#93a1a1"
+red                = "#dc322f"
+green              = "#859900"
+yellow             = "#b58900"
+blue               = "#268bd2"
+magenta            = "#d33682"
+cyan               = "#2aa198"

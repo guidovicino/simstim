@@ -12,8 +12,19 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/guidovicino/simstim/internal/config"
 	"github.com/guidovicino/simstim/internal/feeds"
+	"github.com/guidovicino/simstim/internal/theme"
+	"github.com/guidovicino/simstim/themes"
 )
+
+var testThemes = theme.Load(themes.FS, "")
+
+var defaultPrefs = Prefs{ThemeDark: "tokyo-night", ThemeLight: "catppuccin-latte", Mode: "auto", Font: "system", Size: "normal"}
+
+func newHandler(reg Registry, search Searcher, defaults []string) http.Handler {
+	return New(Options{Registry: reg, Search: search, Feeds: defaults, Themes: testThemes, Prefs: defaultPrefs})
+}
 
 // fakeRegistry returns the feeds it holds among the requested URLs and, like
 // the real registry, an empty feed for any other URL.
@@ -92,7 +103,7 @@ var registry = fakeRegistry{
 var defaults = []string{"https://example.com/feed", "https://short.example/rss", "https://waiting.example/rss"}
 
 func TestIndex(t *testing.T) {
-	code, body := get(t, New(registry, nil, defaults), "/")
+	code, body := get(t, newHandler(registry, nil, defaults), "/")
 	if code != http.StatusOK {
 		t.Fatalf("status %d", code)
 	}
@@ -100,7 +111,7 @@ func TestIndex(t *testing.T) {
 		`<section class="feed" data-feed="https://example.com/feed">`,
 		`src="https://icons.duckduckgo.com/ip3/www.example.com.ico"`,
 		`<a href="https://www.example.com/" rel="noopener">Long</a>`,
-		`<li class="extra">`,
+		`<li class="item extra">`,
 		`Story 20`,
 		`role="switch" aria-checked="false" aria-label="Read more">Show More</button>`,
 		`<a class="comments" href="https://short.example/1/comments"`,
@@ -113,19 +124,19 @@ func TestIndex(t *testing.T) {
 	if strings.Contains(body, `data-feed="https://waiting.example/rss"`) {
 		t.Error("a feed with no items should not get a section")
 	}
-	if n := strings.Count(body, `class="extra"`); n != 5 {
+	if n := strings.Count(body, `class="item extra"`); n != 5 {
 		t.Errorf("%d extra items, want 5", n)
 	}
 	if n := strings.Count(body, `class="more"`); n != 1 {
 		t.Errorf("%d Show More buttons, want 1 (short feeds have none)", n)
 	}
-	if strings.Index(body, "Story 15") > strings.Index(body, `class="extra"`) {
+	if strings.Index(body, "Story 15") > strings.Index(body, `class="item extra"`) {
 		t.Error("Story 15 should be visible")
 	}
 }
 
 func TestExpandedCookie(t *testing.T) {
-	_, body := get(t, New(registry, nil, defaults), "/", listCookie("expanded", "https://example.com/feed"))
+	_, body := get(t, newHandler(registry, nil, defaults), "/", listCookie("expanded", "https://example.com/feed"))
 	for _, want := range []string{
 		`<section class="feed expanded" data-feed="https://example.com/feed">`,
 		`aria-checked="true" aria-label="Read less">Show Less</button>`,
@@ -135,7 +146,7 @@ func TestExpandedCookie(t *testing.T) {
 		}
 	}
 
-	_, body = get(t, New(registry, nil, defaults), "/", &http.Cookie{Name: "expanded", Value: "not-json"})
+	_, body = get(t, newHandler(registry, nil, defaults), "/", &http.Cookie{Name: "expanded", Value: "not-json"})
 	if strings.Contains(body, "feed expanded") || !strings.Contains(body, "Show More") {
 		t.Error("a malformed cookie should leave every section collapsed")
 	}
@@ -151,7 +162,7 @@ func order(body string) []string {
 }
 
 func TestVisitorFeeds(t *testing.T) {
-	h := New(registry, nil, defaults)
+	h := newHandler(registry, nil, defaults)
 	cases := []struct {
 		name   string
 		cookie *http.Cookie
@@ -180,18 +191,18 @@ func TestVisitorFeeds(t *testing.T) {
 }
 
 func TestEmptyStates(t *testing.T) {
-	_, body := get(t, New(registry, nil, defaults), "/", listCookie("feeds", "https://unknown.example/rss"))
+	_, body := get(t, newHandler(registry, nil, defaults), "/", listCookie("feeds", "https://unknown.example/rss"))
 	if !strings.Contains(body, "Fetching your feeds - check back in a minute") {
 		t.Error("a list with no items yet should show the fetching message")
 	}
-	_, body = get(t, New(registry, nil, nil), "/")
+	_, body = get(t, newHandler(registry, nil, nil), "/")
 	if !strings.Contains(body, "No feeds yet - add some from the settings menu") {
 		t.Error("no feeds at all should show the no-feeds message")
 	}
 }
 
 func TestLinksAreRelative(t *testing.T) {
-	_, body := get(t, New(registry, nil, defaults), "/")
+	_, body := get(t, newHandler(registry, nil, defaults), "/")
 	for _, bad := range []string{`href="/`, `src="/`} {
 		if strings.Contains(body, bad) {
 			t.Errorf("page has an absolute internal link: %s", bad)
@@ -200,7 +211,7 @@ func TestLinksAreRelative(t *testing.T) {
 }
 
 func TestStaticAndNotFound(t *testing.T) {
-	h := New(fakeRegistry{}, nil, nil)
+	h := newHandler(fakeRegistry{}, nil, nil)
 	for _, path := range []string{"/static/style.css", "/static/app.js", "/static/logo.svg", "/static/vendor/Sortable.min.js"} {
 		if code, _ := get(t, h, path); code != http.StatusOK {
 			t.Errorf("%s: status %d", path, code)
@@ -226,7 +237,7 @@ func request(t *testing.T, h http.Handler, method, path string) (int, map[string
 }
 
 func TestAddFeedAPI(t *testing.T) {
-	h := New(registry, nil, defaults)
+	h := newHandler(registry, nil, defaults)
 	code, body, _ := request(t, h, http.MethodPost, "/api/feeds?url="+url.QueryEscape("https://example.com/feed"))
 	if code != http.StatusOK || body["title"] != "Long" || body["url"] != "https://example.com/feed" ||
 		body["icon"] != "https://icons.duckduckgo.com/ip3/www.example.com.ico" {
@@ -250,10 +261,10 @@ func TestAddFeedAPI(t *testing.T) {
 }
 
 func TestSearchAPI(t *testing.T) {
-	if code, _, _ := request(t, New(registry, nil, defaults), http.MethodGet, "/api/search?q=nyt"); code != http.StatusNotFound {
+	if code, _, _ := request(t, newHandler(registry, nil, defaults), http.MethodGet, "/api/search?q=nyt"); code != http.StatusNotFound {
 		t.Errorf("search off: %d, want 404", code)
 	}
-	h := New(registry, fakeSearch{}, defaults)
+	h := newHandler(registry, fakeSearch{}, defaults)
 	code, _, list := request(t, h, http.MethodGet, "/api/search?q=nyt")
 	if code != http.StatusOK || len(list) != 1 || list[0].(map[string]any)["title"] != "Found nyt" {
 		t.Errorf("search: %d %v", code, list)
@@ -261,13 +272,13 @@ func TestSearchAPI(t *testing.T) {
 	if code, _, _ := request(t, h, http.MethodGet, "/api/search?q="); code != http.StatusBadRequest {
 		t.Errorf("empty search: %d", code)
 	}
-	if code, _, _ := request(t, New(registry, fakeSearch{err: errors.New("down")}, defaults), http.MethodGet, "/api/search?q=x"); code != http.StatusBadGateway {
+	if code, _, _ := request(t, newHandler(registry, fakeSearch{err: errors.New("down")}, defaults), http.MethodGet, "/api/search?q=x"); code != http.StatusBadGateway {
 		t.Errorf("failing search: %d", code)
 	}
 }
 
 func TestEditPanel(t *testing.T) {
-	_, body := get(t, New(registry, nil, defaults), "/", listCookie("feeds", "https://short.example/rss", "https://new.example/rss"))
+	_, body := get(t, newHandler(registry, nil, defaults), "/", listCookie("feeds", "https://short.example/rss", "https://new.example/rss"))
 	edit := body[strings.Index(body, `id="edit-list"`):strings.Index(body, `id="row-template"`)]
 	for _, want := range []string{
 		`<li class="edit-row" data-url="https://short.example/rss">`,
@@ -285,8 +296,89 @@ func TestEditPanel(t *testing.T) {
 	if strings.Contains(body, `id="search-form"`) {
 		t.Error("search form shown while search is off")
 	}
-	_, body = get(t, New(registry, fakeSearch{}, defaults), "/")
+	_, body = get(t, newHandler(registry, fakeSearch{}, defaults), "/")
 	if !strings.Contains(body, `id="search-form"`) {
 		t.Error("search form missing while search is on")
+	}
+}
+
+func TestPrefs(t *testing.T) {
+	h := newHandler(registry, nil, defaults)
+	dark, _ := testThemes.Get("tokyo-night")
+	_, body := get(t, h, "/")
+	for _, want := range []string{
+		`<html lang="en" data-font="system" data-size="normal">`,
+		`<link rel="stylesheet" id="theme-dark" href="` + dark.Href + `" media="(prefers-color-scheme: dark)">`,
+		`<meta name="theme-color" id="theme-color-dark" content="#1a1b26" media="(prefers-color-scheme: dark)">`,
+		`<option value="tokyo-night" data-href="` + dark.Href + `" data-bg="#1a1b26" selected>Tokyo Night</option>`,
+		`@font-face{font-family:"Inter";font-weight:400;`,
+		`:root[data-font=jetbrains-mono]{--font:"JetBrains Mono", ui-monospace, monospace}`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("default page lacks %q", want)
+		}
+	}
+
+	nord, _ := testThemes.Get("nord")
+	_, body = get(t, h, "/", &http.Cookie{Name: "prefs", Value: url.PathEscape(
+		`{"theme_dark":"nord","theme_light":"tokyo-night","mode":"dark","font":"inter","size":"large","sinister":true}`)})
+	for _, want := range []string{
+		`<html lang="en" data-font="inter" data-size="large" data-sinister>`,
+		`href="` + nord.Href + `" media="all"`,
+		`id="theme-light" href="` + mustTheme(t, "catppuccin-latte").Href + `" media="not all"`, // a dark theme is no light theme
+		`aria-checked="true" aria-label="Right handed mode"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page with prefs lacks %q", want)
+		}
+	}
+
+	_, body = get(t, h, "/", &http.Cookie{Name: "prefs", Value: url.PathEscape(`{"font":"comic-sans","size":"huge","mode":"dim"}`)})
+	if !strings.Contains(body, `data-font="system" data-size="normal">`) || !strings.Contains(body, `media="(prefers-color-scheme: dark)"`) {
+		t.Error("unknown preference values should fall back to the defaults")
+	}
+}
+
+func mustTheme(t *testing.T, name string) *theme.Theme {
+	t.Helper()
+	th, ok := testThemes.Get(name)
+	if !ok {
+		t.Fatalf("no theme %s", name)
+	}
+	return th
+}
+
+func TestHashedAssets(t *testing.T) {
+	h := newHandler(registry, nil, defaults)
+	check := func(path, contentType string) {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/"+path, nil))
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != contentType ||
+			rec.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
+			t.Errorf("%s: %d %q %q", path, rec.Code, rec.Header().Get("Content-Type"), rec.Header().Get("Cache-Control"))
+		}
+	}
+	check(mustTheme(t, "nord").Href, "text/css; charset=utf-8")
+	if len(fontAssets) != 8 {
+		t.Errorf("%d font files, want 8", len(fontAssets))
+	}
+	for href := range fontAssets {
+		check(href, "font/woff2")
+	}
+	for _, path := range []string{"/themes/nord.css", "/fonts/Inter-Regular.woff2"} {
+		if code, _ := get(t, h, path); code != http.StatusNotFound {
+			t.Errorf("%s without its hash: %d, want 404", path, code)
+		}
+	}
+}
+
+func TestFontsMatchConfig(t *testing.T) {
+	var ids []string
+	for _, f := range fonts {
+		ids = append(ids, f.ID)
+	}
+	if strings.Join(ids, ",") != strings.Join(config.Fonts, ",") {
+		t.Errorf("web fonts %v differ from config.Fonts %v", ids, config.Fonts)
 	}
 }

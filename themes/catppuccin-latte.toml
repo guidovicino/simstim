@@ -1,0 +1,18 @@
+# Catppuccin Latte, by Catppuccin. Licence: MIT.
+# https://github.com/catppuccin/catppuccin
+
+name = "Catppuccin Latte"
+mode = "light"
+
+background        = "#eff1f5"
+foreground        = "#4c4f69"
+accent            = "#8839ef"
+dark_background   = "#e6e9ef"
+darker_background = "#dce0e8"
+muted             = "#8c8fa1"
+red               = "#d20f39"
+green             = "#40a02b"
+yellow            = "#df8e1d"
+blue              = "#1e66f5"
+magenta           = "#ea76cb"
+cyan              = "#179299"

@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/BurntSushi/toml"
@@ -30,8 +32,21 @@ type Config struct {
 
 // Defaults is what a visitor sees before changing anything.
 type Defaults struct {
-	Feeds []string `toml:"feeds"`
+	Feeds      []string `toml:"feeds"`
+	ThemeDark  string   `toml:"theme_dark"`
+	ThemeLight string   `toml:"theme_light"`
+	Mode       string   `toml:"mode"`
+	Font       string   `toml:"font"`
+	Size       string   `toml:"size"`
 }
+
+// The choices a visitor has for each preference. Themes are not listed:
+// they are whatever the theme directories hold.
+var (
+	Modes = []string{"auto", "dark", "light"}
+	Fonts = []string{"system", "inter", "ia-writer-quattro", "ibm-plex-serif", "jetbrains-mono"}
+	Sizes = []string{"small", "normal", "large"}
+)
 
 // Load returns the defaults overridden by the file at path. An empty path
 // returns the defaults.
@@ -68,6 +83,21 @@ func (c Config) validate() error {
 	}
 	if c.MaxFeeds < len(c.Defaults.Feeds) || c.MaxFeeds < 1 {
 		errs = append(errs, fmt.Errorf("max_feeds must be at least 1 and cover the %d default feeds, got %d", len(c.Defaults.Feeds), c.MaxFeeds))
+	}
+	for _, c := range []struct {
+		key, value string
+		choices    []string
+	}{
+		{"defaults.mode", c.Defaults.Mode, Modes},
+		{"defaults.font", c.Defaults.Font, Fonts},
+		{"defaults.size", c.Defaults.Size, Sizes},
+	} {
+		if !slices.Contains(c.choices, c.value) {
+			errs = append(errs, fmt.Errorf("%s must be one of %s, got %q", c.key, strings.Join(c.choices, ", "), c.value))
+		}
+	}
+	if c.Defaults.ThemeDark == "" || c.Defaults.ThemeLight == "" {
+		errs = append(errs, errors.New("defaults.theme_dark and defaults.theme_light must name a theme"))
 	}
 	seen := make(map[string]bool)
 	for i, f := range c.Defaults.Feeds {

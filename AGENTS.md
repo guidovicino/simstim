@@ -21,6 +21,7 @@ go vet ./...                        # static checks
 gofmt -l .                          # must print nothing
 ./simstim -listen 127.0.0.1:8787    # run with the built-in defaults
 ./simstim -config config.toml       # run with a config file
+./simstim -themes ./my-themes       # add a directory of colour themes
 ```
 
 Run `gofmt`, `go vet` and `go test` before considering any change done.
@@ -30,8 +31,11 @@ Run `gofmt`, `go vet` and `go test` before considering any change done.
 ```
 cmd/simstim/        entry point: flags, wiring, graceful shutdown
 internal/config/    config.toml loading and validation; default.toml is embedded
-internal/feeds/     fetching, parsing and the in-memory store
-internal/web/       HTTP handlers, HTML templates, static assets (embedded)
+internal/feeds/     fetching, parsing, the feed registry and feed search
+internal/theme/     colour theme loading, validation and CSS
+internal/web/       HTTP handlers, HTML templates, static assets and fonts
+themes/             the built-in colour themes (embedded) and their credits
+docs/               user documentation (THEMES.md)
 ```
 
 ## Rules

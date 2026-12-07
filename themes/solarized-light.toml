@@ -1,0 +1,18 @@
+# Solarized Light, by Ethan Schoonover. Licence: MIT.
+# https://github.com/altercation/solarized
+
+name = "Solarized Light"
+mode = "light"
+
+background        = "#fdf6e3"
+foreground        = "#657b83"
+accent            = "#268bd2"
+dark_background   = "#eee8d5"
+muted             = "#93a1a1"
+bright_foreground = "#586e75"
+red               = "#dc322f"
+green             = "#859900"
+yellow            = "#b58900"
+blue              = "#268bd2"
+magenta           = "#d33682"
+cyan              = "#2aa198"

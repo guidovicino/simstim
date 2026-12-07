@@ -1,0 +1,17 @@
+# Gruvbox Light, by Pavel Pertsev. Licence: MIT.
+# https://github.com/morhetz/gruvbox
+
+name = "Gruvbox Light"
+mode = "light"
+
+background      = "#fbf1c7"
+foreground      = "#3c3836"
+accent          = "#076678"
+dark_background = "#f2e5bc"
+muted           = "#928374"
+red             = "#9d0006"
+green           = "#79740e"
+yellow          = "#b57614"
+blue            = "#076678"
+magenta         = "#8f3f71"
+cyan            = "#427b58"

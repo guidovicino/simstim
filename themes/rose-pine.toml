@@ -1,0 +1,17 @@
+# Rosé Pine, by Rosé Pine. Licence: MIT.
+# https://github.com/rose-pine/rose-pine-theme
+
+name = "Rosé Pine"
+mode = "dark"
+
+background         = "#191724"
+foreground         = "#e0def4"
+accent             = "#c4a7e7"
+lighter_background = "#1f1d2e"
+muted              = "#908caa"
+red                = "#eb6f92"
+green              = "#31748f"
+yellow             = "#f6c177"
+blue               = "#9ccfd8"
+magenta            = "#c4a7e7"
+cyan               = "#ebbcba"

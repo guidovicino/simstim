@@ -1,0 +1,17 @@
+# Flexoki Dark, by Steph Ango. Licence: MIT.
+# https://github.com/kepano/flexoki
+
+name = "Flexoki Dark"
+mode = "dark"
+
+background         = "#100f0f"
+foreground         = "#cecdc3"
+accent             = "#4385be"
+lighter_background = "#1c1b1a"
+muted              = "#878580"
+red                = "#d14d41"
+green              = "#879a39"
+yellow             = "#d0a215"
+blue               = "#4385be"
+magenta            = "#ce5d97"
+cyan               = "#3aa99f"

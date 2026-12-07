@@ -18,6 +18,7 @@ import (
 
 	"github.com/guidovicino/simstim/internal/config"
 	"github.com/guidovicino/simstim/internal/feeds"
+	"github.com/guidovicino/simstim/internal/theme"
 )
 
 // visibleItems is how many headlines a section shows before "Show More".
@@ -50,10 +51,18 @@ type Searcher interface {
 	Search(ctx context.Context, query string) ([]feeds.SearchResult, error)
 }
 
-// New returns the HTTP handler. defaults is the list of feeds shown to a
-// visitor who has not chosen their own. search is nil when feed search is
-// off.
-func New(reg Registry, search Searcher, defaults []string) http.Handler {
+// Options is what the handler is built from.
+type Options struct {
+	Registry Registry
+	Search   Searcher // nil when feed search is off
+	Feeds    []string // the default feeds, for visitors without their own
+	Themes   *theme.Set
+	Prefs    Prefs // the default appearance
+}
+
+// New returns the HTTP handler.
+func New(o Options) http.Handler {
+	reg, search, defaults := o.Registry, o.Search, o.Feeds
 	static, err := fs.Sub(assets, "static")
 	if err != nil {
 		panic(err)
@@ -61,6 +70,10 @@ func New(reg Registry, search Searcher, defaults []string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		list := pageFeeds(r, reg, defaults)
+		prefs := readPrefs(r, o.Prefs, o.Themes)
+		dark, _ := o.Themes.Get(prefs.ThemeDark)
+		light, _ := o.Themes.Get(prefs.ThemeLight)
+		darkMedia, lightMedia := media(prefs.Mode)
 		data := struct {
 			Sections []section
 			Listed   bool  // the visitor has feeds, even if none has items yet
@@ -69,6 +82,15 @@ func New(reg Registry, search Searcher, defaults []string) http.Handler {
 			Blank    row   // the pattern for rows the page adds itself
 			Search   bool
 			Visible  int
+
+			Prefs                 Prefs
+			Dark, Light           *theme.Theme
+			DarkMedia, LightMedia string
+			DarkThemes            []*theme.Theme
+			LightThemes           []*theme.Theme
+			Fonts                 []font
+			FontCSS               template.CSS
+			Sizes                 []string
 		}{
 			Sections: sections(list, cookieList(r, expandedCookie)),
 			Listed:   len(list) > 0,
@@ -76,11 +98,39 @@ func New(reg Registry, search Searcher, defaults []string) http.Handler {
 			Defaults: rows(reg.Feeds(r.Context(), defaults)),
 			Search:   search != nil,
 			Visible:  visibleItems,
+
+			Prefs:       prefs,
+			Dark:        dark,
+			Light:       light,
+			DarkMedia:   darkMedia,
+			LightMedia:  lightMedia,
+			DarkThemes:  o.Themes.List("dark"),
+			LightThemes: o.Themes.List("light"),
+			Fonts:       fonts,
+			FontCSS:     fontCSS,
+			Sizes:       config.Sizes,
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := page.Execute(w, data); err != nil {
 			slog.Error("render page", "err", err)
 		}
+	})
+
+	mux.HandleFunc("GET /themes/{file}", func(w http.ResponseWriter, r *http.Request) {
+		t, ok := o.Themes.ByHref("themes/" + r.PathValue("file"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		serveAsset(w, asset{body: t.CSS, contentType: "text/css; charset=utf-8"})
+	})
+	mux.HandleFunc("GET /fonts/{file}", func(w http.ResponseWriter, r *http.Request) {
+		a, ok := fontAssets["fonts/"+r.PathValue("file")]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		serveAsset(w, a)
 	})
 
 	// Edit mode validates a feed before adding it to the visitor's list.

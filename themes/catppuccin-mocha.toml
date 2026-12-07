@@ -1,0 +1,19 @@
+# Catppuccin Mocha, by Catppuccin. Licence: MIT.
+# https://github.com/catppuccin/catppuccin
+
+name = "Catppuccin Mocha"
+mode = "dark"
+
+background         = "#1e1e2e"
+foreground         = "#cdd6f4"
+accent             = "#cba6f7"
+dark_background    = "#181825"
+darker_background  = "#11111b"
+lighter_background = "#313244"
+muted              = "#7f849c"
+red                = "#f38ba8"
+green              = "#a6e3a1"
+yellow             = "#f9e2af"
+blue               = "#89b4fa"
+magenta            = "#f5c2e7"
+cyan               = "#94e2d5"

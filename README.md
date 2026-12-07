@@ -5,7 +5,7 @@ headlines linking straight to the original articles.
 
 Inspired by [spike.news](https://spike.news).
 
-> Work in progress: themes, preferences and the container image are coming.
+> Work in progress: the container image is coming.
 
 ## Run
 
@@ -13,6 +13,7 @@ Inspired by [spike.news](https://spike.news).
 go build -o simstim ./cmd/simstim
 ./simstim                      # listens on :8080 with the built-in sources
 ./simstim -config config.toml  # use your own settings
+./simstim -themes ./my-themes  # add your own colour themes
 ```
 
 ## Configure
@@ -32,6 +33,11 @@ feeds = [          # the sources a new visitor sees, in order
   "https://news.ycombinator.com/rss",
   "https://lobste.rs/rss",
 ]
+theme_dark  = "tokyo-night"
+theme_light = "catppuccin-latte"
+mode = "auto"      # follow the device, or "dark" / "light"
+font = "system"    # "inter", "ia-writer-quattro", "ibm-plex-serif", "jetbrains-mono"
+size = "normal"    # "small", "large"
 ```
 
 Section titles and links come from the feeds themselves.
@@ -40,6 +46,12 @@ Each visitor can change their own list of sources from the settings button:
 add a feed by URL, remove, reorder, reset to the defaults, and export or
 import the list as a text file. The list lives in a cookie in the visitor's
 browser; there are no accounts.
+
+Visitors also choose their own look there: a dark and a light colour theme,
+whether to follow the device's light or dark setting, the font, the text size
+and a left-handed layout. simstim ships 17 themes (see
+[`themes/CREDITS.md`](themes/CREDITS.md)); [`docs/THEMES.md`](docs/THEMES.md)
+explains how to write your own.
 
 Feed search is off by default. When on, it queries Feedly's public feed
 search, the same one spike.news uses. That endpoint is undocumented and used
@@ -50,6 +62,11 @@ of use apply to your instance.
 
 - [SortableJS](https://github.com/SortableJS/Sortable) (MIT), vendored in
   `internal/web/static/vendor/`, for drag-and-drop reordering.
+- Colour themes by their authors, listed in
+  [`themes/CREDITS.md`](themes/CREDITS.md).
+- Fonts under the SIL Open Font License: Inter, iA Writer Quattro,
+  IBM Plex Serif and JetBrains Mono; see
+  [`internal/web/fonts/README.md`](internal/web/fonts/README.md).
 
 ## License
 

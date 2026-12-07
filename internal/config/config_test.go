@@ -28,6 +28,10 @@ func TestDefaults(t *testing.T) {
 	if n := len(c.Defaults.Feeds); n != 20 {
 		t.Errorf("got %d default feeds, want 20", n)
 	}
+	d := c.Defaults
+	if d.ThemeDark != "tokyo-night" || d.ThemeLight != "catppuccin-latte" || d.Mode != "auto" || d.Font != "system" || d.Size != "normal" {
+		t.Errorf("appearance defaults: %+v", d)
+	}
 	if c.Defaults.Feeds[0] != "https://feeds.bbci.co.uk/news/rss.xml?edition=uk" {
 		t.Errorf("first default feed = %q", c.Defaults.Feeds[0])
 	}
@@ -66,6 +70,10 @@ func TestErrors(t *testing.T) {
 		"relative url":    "[defaults]\nfeeds = [\"/feed\"]\n",
 		"duplicate url":   "[defaults]\nfeeds = [\"https://a.example/\", \"https://a.example/\"]\n",
 		"bad toml":        "refresh = \n",
+		"bad mode":        "[defaults]\nmode = \"dim\"\n",
+		"bad font":        "[defaults]\nfont = \"comic-sans\"\n",
+		"bad size":        "[defaults]\nsize = \"huge\"\n",
+		"empty theme":     "[defaults]\ntheme_dark = \"\"\n",
 	}
 	for name, content := range cases {
 		t.Run(name, func(t *testing.T) {

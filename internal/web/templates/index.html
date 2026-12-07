@@ -9,12 +9,17 @@
 {{- end}}
 {{- define "no-feeds"}}<div class="empty"><h2>No feeds yet - add some from the settings menu</h2></div>{{end -}}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-font="{{.Prefs.Font}}" data-size="{{.Prefs.Size}}"{{if .Prefs.Sinister}} data-sinister{{end}}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>simstim</title>
+  <meta name="theme-color" id="theme-color-dark" content="{{.Dark.Background}}" media="{{.DarkMedia}}">
+  <meta name="theme-color" id="theme-color-light" content="{{.Light.Background}}" media="{{.LightMedia}}">
   <link rel="stylesheet" href="static/style.css">
+  <link rel="stylesheet" id="theme-dark" href="{{.Dark.Href}}" media="{{.DarkMedia}}">
+  <link rel="stylesheet" id="theme-light" href="{{.Light.Href}}" media="{{.LightMedia}}">
+  <style>{{.FontCSS}}</style>
   <script src="static/vendor/Sortable.min.js" defer></script>
   <script src="static/app.js" defer></script>
 </head>
@@ -39,8 +44,8 @@
       </h2>
       <ol>
         {{- range $i, $item := .Items}}
-        <li{{if ge $i $.Visible}} class="extra"{{end}}>
-          <a href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a>
+        <li class="item{{if ge $i $.Visible}} extra{{end}}">
+          <a class="headline" href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a>
           {{- if .Comments}}
           <a class="comments" href="{{.Comments}}" target="_blank" rel="noopener" title="View comments" aria-label="View comments">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12v8H7l-3 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
@@ -66,6 +71,66 @@
     </div>
 
     <div id="edit" class="edit" hidden>
+      <section class="edit-section">
+        <header class="edit-header"><h2>UI Preferences</h2></header>
+        <div class="prefs">
+          <label>Dark theme
+            <select data-pref="theme_dark">
+              {{- range .DarkThemes}}
+              <option value="{{.Name}}" data-href="{{.Href}}" data-bg="{{.Background}}"{{if eq .Name $.Prefs.ThemeDark}} selected{{end}}>{{.Title}}</option>
+              {{- end}}
+            </select>
+          </label>
+          <label>Light theme
+            <select data-pref="theme_light">
+              {{- range .LightThemes}}
+              <option value="{{.Name}}" data-href="{{.Href}}" data-bg="{{.Background}}"{{if eq .Name $.Prefs.ThemeLight}} selected{{end}}>{{.Title}}</option>
+              {{- end}}
+            </select>
+          </label>
+          <label>Light or dark
+            <select data-pref="mode">
+              <option value="auto"{{if eq .Prefs.Mode "auto"}} selected{{end}}>Follow the device</option>
+              <option value="dark"{{if eq .Prefs.Mode "dark"}} selected{{end}}>Always dark</option>
+              <option value="light"{{if eq .Prefs.Mode "light"}} selected{{end}}>Always light</option>
+            </select>
+          </label>
+          <label>Font
+            <select data-pref="font">
+              {{- range .Fonts}}
+              <option value="{{.ID}}"{{if eq .ID $.Prefs.Font}} selected{{end}}>{{.Label}}</option>
+              {{- end}}
+            </select>
+          </label>
+          <label>Text size
+            <select data-pref="size">
+              <option value="small"{{if eq .Prefs.Size "small"}} selected{{end}}>Small</option>
+              <option value="normal"{{if eq .Prefs.Size "normal"}} selected{{end}}>Normal</option>
+              <option value="large"{{if eq .Prefs.Size "large"}} selected{{end}}>Large</option>
+            </select>
+          </label>
+          <div class="pref-switch">
+            <span>Left/right handed mode</span>
+            <button type="button" class="round{{if .Prefs.Sinister}} flip{{end}}" data-pref="sinister" role="switch" aria-checked="{{.Prefs.Sinister}}" aria-label="{{if .Prefs.Sinister}}Right{{else}}Left{{end}} handed mode" title="Left/right handed mode">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 9V3.5a1 1 0 0 1 2 0V8M7 7.5v-5a1 1 0 0 1 2 0v5M9 7.5V3.5a1 1 0 0 1 2 0V9M11 8.5V5.5a1 1 0 0 1 2 0V10c0 2.5-2 4.5-4.5 4.5S4 13 3 11.5L1.8 9.6a1 1 0 0 1 1.6-1.2L5 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="edit-section">
+        <header class="edit-header"><h2>Export/Import feeds</h2></header>
+        <div class="settings">
+          <button type="button" id="export" class="round" aria-label="Export feeds" title="Export feeds">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 10v4h10v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" id="import" class="round" aria-label="Import feeds" title="Import feeds">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 10v4h10v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <input id="import-file" type="file" accept=".txt,text/plain" hidden>
+        </div>
+      </section>
+
       <header class="edit-header"><h1>Add feeds</h1></header>
       <form id="add-form" class="edit-form">
         <label for="add_feed_url">Add feed</label>
@@ -92,19 +157,6 @@
       <ol id="edit-list" class="edit-list">
         {{- range .Rows}}{{template "row" .}}{{end}}
       </ol>
-
-      <section class="edit-section">
-        <header class="edit-header"><h2>Export/Import feeds</h2></header>
-        <div class="settings">
-          <button type="button" id="export" class="round" aria-label="Export feeds" title="Export feeds">
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 10v4h10v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button type="button" id="import" class="round" aria-label="Import feeds" title="Import feeds">
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 10v4h10v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <input id="import-file" type="file" accept=".txt,text/plain" hidden>
-        </div>
-      </section>
     </div>
   </main>
   <footer>

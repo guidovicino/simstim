@@ -79,6 +79,56 @@ document.addEventListener("click", (event) => {
   writeCookie("expanded", list);
 });
 
+// ---- Preferences ----------------------------------------------------------
+
+// Each change applies at once and is saved in the "prefs" cookie; the
+// server renders the page with it from then on.
+function savePref(key, value) {
+  const prefs = readCookie("prefs");
+  writeCookie("prefs", { ...(prefs && typeof prefs === "object" ? prefs : {}), [key]: value });
+}
+
+const MODE_MEDIA = {
+  auto: ["(prefers-color-scheme: dark)", "(prefers-color-scheme: light)"],
+  dark: ["all", "not all"],
+  light: ["not all", "all"],
+};
+
+function applyPref(key, select) {
+  const root = document.documentElement;
+  switch (key) {
+    case "theme_dark":
+    case "theme_light": {
+      const kind = key.slice("theme_".length);
+      const option = select.selectedOptions[0];
+      document.getElementById(`theme-${kind}`).href = option.dataset.href;
+      document.getElementById(`theme-color-${kind}`).content = option.dataset.bg;
+      break;
+    }
+    case "mode":
+      ["dark", "light"].forEach((kind, i) => {
+        document.getElementById(`theme-${kind}`).media = MODE_MEDIA[select.value][i];
+        document.getElementById(`theme-color-${kind}`).media = MODE_MEDIA[select.value][i];
+      });
+      break;
+    case "font":
+      root.dataset.font = select.value;
+      break;
+    case "size":
+      root.dataset.size = select.value;
+      break;
+  }
+}
+
+function toggleSinister(button) {
+  const on = button.getAttribute("aria-checked") !== "true";
+  document.documentElement.toggleAttribute("data-sinister", on);
+  button.setAttribute("aria-checked", on);
+  button.setAttribute("aria-label", on ? "Right handed mode" : "Left handed mode");
+  button.classList.toggle("flip", on);
+  savePref("sinister", on);
+}
+
 // ---- Edit mode -----------------------------------------------------------
 
 const editList = document.getElementById("edit-list");
@@ -301,6 +351,14 @@ document.addEventListener("DOMContentLoaded", () => {
     setRows([...rows]);
     editList.querySelectorAll("img.icon").forEach(watchIcon);
   });
+
+  document.querySelectorAll("select[data-pref]").forEach((select) => {
+    select.addEventListener("change", () => {
+      applyPref(select.dataset.pref, select);
+      savePref(select.dataset.pref, select.value);
+    });
+  });
+  document.querySelector("button[data-pref=sinister]").addEventListener("click", (e) => toggleSinister(e.currentTarget));
 
   document.getElementById("export").addEventListener("click", exportFeeds);
   const file = document.getElementById("import-file");

@@ -1,0 +1,17 @@
+# Flexoki Light, by Steph Ango. Licence: MIT.
+# https://github.com/kepano/flexoki
+
+name = "Flexoki Light"
+mode = "light"
+
+background      = "#fffcf0"
+foreground      = "#100f0f"
+accent          = "#205ea6"
+dark_background = "#f2f0e5"
+muted           = "#6f6e69"
+red             = "#af3029"
+green           = "#66800b"
+yellow          = "#ad8301"
+blue            = "#205ea6"
+magenta         = "#a02f6f"
+cyan            = "#24837b"

@@ -1,0 +1,17 @@
+# Rosé Pine Dawn, by Rosé Pine. Licence: MIT.
+# https://github.com/rose-pine/rose-pine-theme
+
+name = "Rosé Pine Dawn"
+mode = "light"
+
+background         = "#faf4ed"
+foreground         = "#575279"
+accent             = "#907aa9"
+lighter_background = "#fffaf3"
+muted              = "#797593"
+red                = "#b4637a"
+green              = "#286983"
+yellow             = "#ea9d34"
+blue               = "#56949f"
+magenta            = "#907aa9"
+cyan               = "#d7827e"

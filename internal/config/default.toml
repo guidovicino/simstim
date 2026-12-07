@@ -21,8 +21,25 @@ allow_private_networks = false
 # Feedly may change or block it at any time, and its terms of use apply.
 feed_search = false
 
-# What a visitor sees before changing anything.
+# What a visitor sees before changing anything. Visitors can change all of
+# it for themselves in edit mode.
 [defaults]
+
+# The themes used in dark and light mode. Built-in themes are listed in
+# themes/CREDITS.md; the -themes flag adds a directory of your own.
+theme_dark  = "tokyo-night"
+theme_light = "catppuccin-latte"
+
+# "auto" follows the device's light or dark setting; "dark" and "light"
+# stay put.
+mode = "auto"
+
+# "system", "inter", "ia-writer-quattro", "ibm-plex-serif" or
+# "jetbrains-mono".
+font = "system"
+
+# "small", "normal" or "large".
+size = "normal"
 
 # The sources on the page, in order. Titles and websites come from the
 # feeds themselves. The list mirrors spike.news, minus Reddit, which no

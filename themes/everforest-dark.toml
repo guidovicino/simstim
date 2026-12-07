@@ -1,0 +1,18 @@
+# Everforest Dark, by sainnhe. Licence: MIT.
+# https://github.com/sainnhe/everforest
+
+name = "Everforest Dark"
+mode = "dark"
+
+background         = "#2d353b"
+foreground         = "#d3c6aa"
+accent             = "#a7c080"
+dark_background    = "#232a2e"
+lighter_background = "#343f44"
+muted              = "#859289"
+red                = "#e67e80"
+green              = "#a7c080"
+yellow             = "#dbbc7f"
+blue               = "#7fbbb3"
+magenta            = "#d699b6"
+cyan               = "#83c092"
