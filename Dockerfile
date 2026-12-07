@@ -8,8 +8,10 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 ARG TARGETOS TARGETARCH
+# The version shown in the footer, such as v1.2.3; the workflow sets it.
+ARG VERSION=dev
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w" -o /out/simstim ./cmd/simstim \
+    go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/simstim ./cmd/simstim \
  && mkdir /out/themes
 
 # Distroless: CA certificates, no shell, and a non-root user (65532).

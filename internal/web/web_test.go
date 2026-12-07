@@ -423,11 +423,12 @@ func TestHeadMetadata(t *testing.T) {
 		t.Error("og:url and og:image need public_url")
 	}
 
-	h := New(Options{Registry: registry, Feeds: defaults, Themes: testThemes, Prefs: defaultPrefs, PublicURL: "https://news.example.com/sub"})
+	h := New(Options{Registry: registry, Feeds: defaults, Themes: testThemes, Prefs: defaultPrefs, PublicURL: "https://news.example.com/sub", Version: "v1.2.3"})
 	_, body = get(t, h, "/")
 	for _, want := range []string{
 		`<meta property="og:url" content="https://news.example.com/sub/">`,
 		`<meta property="og:image" content="https://news.example.com/sub/static/icons/og-1200x630.png">`,
+		`<span>v1.2.3</span> · `,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page with public_url lacks %q", want)

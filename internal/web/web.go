@@ -71,6 +71,8 @@ type Options struct {
 	// PublicURL is where people reach this simstim, for link previews; empty
 	// leaves out the previews' absolute URLs.
 	PublicURL string
+	// Version is shown in the footer.
+	Version string
 }
 
 // New returns the HTTP handler.
@@ -111,6 +113,7 @@ func New(o Options) http.Handler {
 
 			Description string
 			PublicURL   string
+			Version     string
 		}{
 			Sections: sections(list, cookieList(r, expandedCookie)),
 			Listed:   len(list) > 0,
@@ -132,6 +135,7 @@ func New(o Options) http.Handler {
 
 			Description: description,
 			PublicURL:   publicURL,
+			Version:     o.Version,
 		}
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, data); err != nil {

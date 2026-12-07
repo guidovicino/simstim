@@ -79,6 +79,7 @@ main { padding: calc(var(--h-header) + 1.25rem) var(--p-x) 1.25rem; }
 /* The mark draws in the text colour; its electrodes take the accent. */
 .logo { display: block; height: 2rem; width: auto; }
 footer .logo { height: 1.25rem; }
+footer p span { white-space: nowrap; } /* wrap between items, not inside */
 
 .settings { display: flex; align-items: center; gap: 0.5rem; }
 @media (min-width: 768px) { .settings { gap: 1rem; } }

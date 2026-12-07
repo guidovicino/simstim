@@ -186,7 +186,12 @@
   </main>
   <footer>
     <button type="button" class="home" data-leave-edit aria-label="simstim">{{template "logo"}}</button>
-    <p>Inspired by <a href="https://spike.news">spike.news</a>.</p>
+    <p>
+      {{- with .Version}}<span>{{.}}</span> · {{end -}}
+      <span><a href="https://github.com/guidovicino/simstim">Source</a></span> ·
+      <span><a href="https://github.com/guidovicino/simstim/blob/main/LICENSE">MIT licence</a></span> ·
+      <span>Inspired by <a href="https://spike.news">spike.news</a></span>
+    </p>
   </footer>
 
   <template id="row-template">{{template "row" .Blank}}</template>

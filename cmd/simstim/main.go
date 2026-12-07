@@ -21,6 +21,9 @@ import (
 	"github.com/guidovicino/simstim/themes"
 )
 
+// version is set at build time with -ldflags "-X main.version=v1.2.3".
+var version = "dev"
+
 func main() {
 	listen := flag.String("listen", ":8080", "address to listen on")
 	configPath := flag.String("config", "", "path to config.toml (built-in defaults when empty)")
@@ -79,6 +82,7 @@ func run(listen, configPath, themesDir string) error {
 			Themes:    set,
 			Prefs:     web.Prefs{ThemeDark: d.ThemeDark, ThemeLight: d.ThemeLight, Mode: d.Mode, Font: d.Font, Size: d.Size},
 			PublicURL: cfg.PublicURL,
+			Version:   version,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
@@ -89,7 +93,7 @@ func run(listen, configPath, themesDir string) error {
 		srv.Shutdown(shutdown)
 	}()
 
-	slog.Info("simstim listening", "addr", listen, "default_feeds", len(cfg.Defaults.Feeds),
+	slog.Info("simstim listening", "version", version, "addr", listen, "default_feeds", len(cfg.Defaults.Feeds),
 		"refresh", cfg.Refresh, "allow_private_networks", cfg.AllowPrivateNetworks, "feed_search", cfg.FeedSearch)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
