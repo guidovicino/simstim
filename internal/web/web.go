@@ -149,6 +149,12 @@ func New(o Options) http.Handler {
 		w.Header().Set("Content-Type", "application/manifest+json")
 		w.Write(manifest)
 	})
+	// Liveness for container health checks and load balancers.
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write([]byte("ok\n"))
+	})
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, static, "favicon.ico")
 	})

@@ -13,6 +13,8 @@ this file where they disagree.
 ## Commands
 
 The Go toolchain version is pinned in `mise.toml` (`mise install` provides it).
+The container image builds from the `Dockerfile`; `.github/workflows/image.yml`
+tests every push and publishes the image to GHCR.
 
 ```sh
 go build -o simstim ./cmd/simstim   # build
@@ -62,6 +64,8 @@ docs/               user documentation (THEMES.md)
 - Everything in the repository is written in English.
 
 ## Keep in sync
+
+- Go version changes: update `mise.toml`, `go.mod` and the `Dockerfile`.
 
 - Config keys change: update `internal/config/default.toml` (it doubles as the
   documented example) and the README.

@@ -1,0 +1,22 @@
+# Example: run simstim with your own settings and themes.
+#
+#   cp internal/config/default.toml config.toml   # then trim it to taste
+#   mkdir -p themes                               # optional: your themes
+#   docker compose up -d
+#
+# Without a config.toml, drop its volume line and "-config" below: the
+# built-in defaults apply. Put simstim behind your reverse proxy for TLS.
+
+services:
+  simstim:
+    image: ghcr.io/guidovicino/simstim:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    command: ["-listen", ":8080", "-themes", "/themes", "-config", "/config/config.toml"]
+    volumes:
+      - ./config.toml:/config/config.toml:ro
+      - ./themes:/themes:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

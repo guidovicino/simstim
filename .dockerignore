@@ -1,0 +1,8 @@
+# Only the sources are needed to build the image.
+.git
+.github
+.archive
+/simstim
+/config.toml
+PLAN.md
+SPIKE-ANALYSIS.md

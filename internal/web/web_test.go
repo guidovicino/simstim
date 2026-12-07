@@ -451,3 +451,10 @@ func TestErrorPage(t *testing.T) {
 		}
 	}
 }
+
+func TestHealthz(t *testing.T) {
+	code, body := get(t, newHandler(registry, nil, defaults), "/healthz")
+	if code != http.StatusOK || body != "ok\n" {
+		t.Errorf("healthz: %d %q", code, body)
+	}
+}

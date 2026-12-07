@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -24,7 +25,16 @@ func main() {
 	listen := flag.String("listen", ":8080", "address to listen on")
 	configPath := flag.String("config", "", "path to config.toml (built-in defaults when empty)")
 	themesDir := flag.String("themes", "", "directory of extra colour themes (none when empty)")
+	healthcheck := flag.Bool("healthcheck", false, "check that the simstim on -listen answers, then exit (for container health checks)")
 	flag.Parse()
+
+	if *healthcheck {
+		if err := checkHealth(*listen); err != nil {
+			fmt.Fprintln(os.Stderr, "unhealthy:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	if err := run(*listen, *configPath, *themesDir); err != nil {
 		slog.Error("simstim stopped", "err", err)
@@ -83,6 +93,28 @@ func run(listen, configPath, themesDir string) error {
 		"refresh", cfg.Refresh, "allow_private_networks", cfg.AllowPrivateNetworks, "feed_search", cfg.FeedSearch)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
+	}
+	return nil
+}
+
+// checkHealth asks the simstim listening on listen for /healthz. A wildcard
+// or empty host means this machine.
+func checkHealth(listen string) error {
+	host, port, err := net.SplitHostPort(listen)
+	if err != nil {
+		return err
+	}
+	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
+		host = "127.0.0.1"
+	}
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get("http://" + net.JoinHostPort(host, port) + "/healthz")
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	return nil
 }

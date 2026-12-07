@@ -5,9 +5,19 @@ headlines linking straight to the original articles.
 
 Inspired by [spike.news](https://spike.news).
 
-> Work in progress: the container image is coming.
-
 ## Run
+
+With Docker or Podman, no configuration needed:
+
+```sh
+docker run -p 8080:8080 ghcr.io/guidovicino/simstim
+```
+
+[`compose.yml`](compose.yml) is an example with your own settings and
+themes. simstim speaks plain HTTP: put it behind your reverse proxy for TLS.
+It works under a sub-path too, since every link it emits is relative.
+
+From source:
 
 ```sh
 go build -o simstim ./cmd/simstim
