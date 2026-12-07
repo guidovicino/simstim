@@ -1,0 +1,111 @@
+# Deploying simstim
+
+simstim is one static binary, or one small container image, that speaks plain
+HTTP on one port. It keeps everything in memory, so there is nothing to back
+up: the configuration file and your own themes are the only state.
+
+## Container
+
+```sh
+docker run -d --name simstim -p 8080:8080 --restart unless-stopped \
+  ghcr.io/guidovicino/simstim
+```
+
+It starts with the built-in defaults. The image runs as a non-root user and
+needs no capabilities and no writable filesystem.
+
+Image tags: `latest` and `1.2.3` / `1.2` for releases, `main` for the
+latest development build. Update with `docker pull` and recreate the
+container.
+
+### With your settings and themes
+
+[`compose.yml`](../compose.yml) mounts a `config.toml` and a `themes/`
+directory:
+
+```sh
+cp internal/config/default.toml config.toml   # keep only what you change
+mkdir -p themes                               # optional, see THEMES.md
+docker compose up -d
+```
+
+Settings worth a look for a self-hosted instance:
+
+- `public_url`: where people reach simstim, for link previews in chats and
+  social apps.
+- `allow_private_networks = true` if you want feeds from your own LAN;
+  otherwise simstim refuses private addresses, so visitors cannot use it to
+  probe your network.
+- `feed_search = true` turns on search by name in edit mode. It relies on an
+  undocumented Feedly endpoint; see the README.
+
+### Health
+
+`GET /healthz` answers `ok`. The image's own health check runs
+`/simstim -listen :8080 -healthcheck`; if you change the listening port,
+change the health check too.
+
+## Binary
+
+```sh
+go build -o simstim ./cmd/simstim
+./simstim -listen 127.0.0.1:8080 -config config.toml -themes ./themes
+```
+
+## Behind a reverse proxy
+
+TLS and any authentication belong to the proxy. simstim needs no forwarded
+headers: every link it emits is relative, so it works on its own host name
+or under a sub-path. Under a sub-path the page address must end with a slash
+(`/news/`, not `/news`); both examples below redirect to it.
+
+Visitors' choices live in cookies set by the page itself; on HTTPS they are
+marked `Secure`.
+
+### Caddy
+
+Own host name:
+
+```caddyfile
+news.example.com {
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+Sub-path:
+
+```caddyfile
+example.com {
+	redir /news /news/
+	handle_path /news/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+}
+```
+
+### nginx
+
+Own host name:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name news.example.com;
+    # ssl_certificate ...; ssl_certificate_key ...;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+    }
+}
+```
+
+Sub-path (the trailing slash in `proxy_pass` strips `/news`):
+
+```nginx
+location = /news {
+    return 301 /news/;
+}
+location /news/ {
+    proxy_pass http://127.0.0.1:8080/;
+}
+```

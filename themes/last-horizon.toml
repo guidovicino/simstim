@@ -1,0 +1,28 @@
+# Last Horizon. Licence: MIT.
+# Copyright (c) David Heinemeier Hansson
+
+mode = "dark"
+
+background         = "#0c0b0c"
+foreground         = "#fafcfb"
+accent             = "#b59790"
+dark_background    = "#090809"
+darker_background  = "#060606"
+lighter_background = "#0c0b0c"
+muted              = "#584e51"
+selection          = "#584e51"
+dark_foreground    = "#584e51"
+light_foreground   = "#cfd3cd"
+bright_foreground  = "#e2dddc"
+red                = "#c38b7b"
+green              = "#87a9b0"
+yellow             = "#6b5e73"
+blue               = "#b59790"
+magenta            = "#c4d8e2"
+cyan               = "#a5a0b6"
+bright_red         = "#c38b7b"
+bright_green       = "#87a9b0"
+bright_yellow      = "#6b5e73"
+bright_blue        = "#b59790"
+bright_magenta     = "#c4d8e2"
+bright_cyan        = "#a5a0b6"

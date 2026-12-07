@@ -16,6 +16,8 @@ docker run -p 8080:8080 ghcr.io/guidovicino/simstim
 [`compose.yml`](compose.yml) is an example with your own settings and
 themes. simstim speaks plain HTTP: put it behind your reverse proxy for TLS.
 It works under a sub-path too, since every link it emits is relative.
+[`docs/DEPLOY.md`](docs/DEPLOY.md) has the details, with Caddy and nginx
+examples.
 
 From source:
 
@@ -53,19 +55,21 @@ size = "normal"    # "small", "large"
 
 Section titles and links come from the feeds themselves.
 
+## Use
+
 Each visitor can change their own list of sources from the settings button:
 add a feed by URL, remove, reorder, reset to the defaults, and export or
 import the list as a text file. The list lives in a cookie in the visitor's
 browser; there are no accounts.
 
-Press **r** or the refresh button to reload the headlines without leaving the
-page. On phones simstim can be installed as an app from the browser's menu.
-
 Visitors also choose their own look there: a dark and a light colour theme,
 whether to follow the device's light or dark setting, the font, the text size
-and a left-handed layout. simstim ships 17 themes (see
+and a left-handed layout. simstim ships 54 themes (see
 [`themes/CREDITS.md`](themes/CREDITS.md)); [`docs/THEMES.md`](docs/THEMES.md)
 explains how to write your own.
+
+Press **r** or the refresh button to reload the headlines without leaving the
+page. On phones simstim can be installed as an app from the browser's menu.
 
 Feed search is off by default. When on, it queries Feedly's public feed
 search, the same one spike.news uses. That endpoint is undocumented and used

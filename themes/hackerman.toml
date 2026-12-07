@@ -1,0 +1,28 @@
+# Hackerman. Licence: MIT.
+# Copyright (c) David Heinemeier Hansson
+
+mode = "dark"
+
+background         = "#0b0c16"
+foreground         = "#ddf7ff"
+accent             = "#82fb9c"
+dark_background    = "#080910"
+darker_background  = "#06060c"
+lighter_background = "#151828"
+muted              = "#2d3450"
+selection          = "#1f253a"
+dark_foreground    = "#6a6e95"
+light_foreground   = "#b5c5db"
+bright_foreground  = "#ddf7ff"
+red                = "#50f872"
+green              = "#4fe88f"
+yellow             = "#50f7d4"
+blue               = "#829dd4"
+magenta            = "#86a7df"
+cyan               = "#7cf8f7"
+bright_red         = "#85ff9d"
+bright_green       = "#9cf7c2"
+bright_yellow      = "#a4ffec"
+bright_blue        = "#c4d2ed"
+bright_magenta     = "#cddbf4"
+bright_cyan        = "#d1fffe"

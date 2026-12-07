@@ -72,7 +72,8 @@ var colours = []colour{
 	{"bright_white", "--bright-white", "var(--white)"},
 }
 
-// aliases are short names for colour keys.
+// aliases are other names for colour keys. When a theme sets both, the full
+// name wins.
 var aliases = map[string]string{
 	"bg":         "background",
 	"fg":         "foreground",
@@ -82,6 +83,8 @@ var aliases = map[string]string{
 	"dark_fg":    "dark_foreground",
 	"light_fg":   "light_foreground",
 	"bright_fg":  "bright_foreground",
+
+	"selection_background": "selection",
 }
 
 // ansi maps the 16-colour terminal palette, color0 to color15, to colour
@@ -111,10 +114,11 @@ func Parse(name string, data []byte) (*Theme, error) {
 	set := make(map[string]string) // colour key -> value
 	fromANSI := make(map[string]string)
 	var errs []error
+	var ignored []string // keys simstim has no use for, such as other apps' settings
 	for key, v := range raw {
 		s, ok := v.(string)
 		if !ok {
-			errs = append(errs, fmt.Errorf("%s must be a string", key))
+			ignored = append(ignored, key)
 			continue
 		}
 		switch {
@@ -125,7 +129,7 @@ func Parse(name string, data []byte) (*Theme, error) {
 		case strings.HasPrefix(key, "color"):
 			n, err := strconv.Atoi(key[len("color"):])
 			if err != nil || n < 0 || n >= len(ansi) {
-				errs = append(errs, fmt.Errorf("unknown key %q", key))
+				ignored = append(ignored, key)
 				continue
 			}
 			fromANSI[ansi[n]] = s
@@ -134,12 +138,11 @@ func Parse(name string, data []byte) (*Theme, error) {
 			if full, ok := aliases[key]; ok {
 				canonical = full
 				if _, both := raw[full]; both {
-					errs = append(errs, fmt.Errorf("%s and %s are the same colour; set only one", key, full))
-					continue
+					continue // the full name wins
 				}
 			}
 			if !isColourKey(canonical) {
-				errs = append(errs, fmt.Errorf("unknown key %q", key))
+				ignored = append(ignored, key)
 				continue
 			}
 			set[canonical] = s
@@ -171,6 +174,10 @@ func Parse(name string, data []byte) (*Theme, error) {
 	css.WriteString("}\n")
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
+	}
+	if len(ignored) > 0 {
+		sort.Strings(ignored)
+		slog.Warn("theme keys ignored", "theme", name, "keys", strings.Join(ignored, " "))
 	}
 
 	t.Background = set["background"]

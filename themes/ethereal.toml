@@ -1,0 +1,28 @@
+# Ethereal. Licence: MIT.
+# Copyright (c) David Heinemeier Hansson
+
+mode = "dark"
+
+background         = "#060b1e"
+foreground         = "#ffcead"
+accent             = "#7d82d9"
+dark_background    = "#040816"
+darker_background  = "#030610"
+lighter_background = "#131a3a"
+muted              = "#6d7db6"
+selection          = "#252e56"
+dark_foreground    = "#6d7db6"
+light_foreground   = "#c9b8a6"
+bright_foreground  = "#ffcead"
+red                = "#ed5b5a"
+green              = "#92a593"
+yellow             = "#e9bb4f"
+blue               = "#7d82d9"
+magenta            = "#c89dc1"
+cyan               = "#a3bfd1"
+bright_red         = "#faaaa9"
+bright_green       = "#c4cfc4"
+bright_yellow      = "#f7dc9c"
+bright_blue        = "#c2c4f0"
+bright_magenta     = "#ead7e7"
+bright_cyan        = "#dfeaf0"

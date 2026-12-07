@@ -1,0 +1,28 @@
+# Matte Black, by tahayvr. Licence: MIT.
+# Copyright (c) David Heinemeier Hansson
+
+mode = "dark"
+
+background         = "#121212"
+foreground         = "#bebebe"
+accent             = "#e68e0d"
+dark_background    = "#0d0d0d"
+darker_background  = "#090909"
+lighter_background = "#1e1e1e"
+muted              = "#333333"
+selection          = "#2a2a2a"
+dark_foreground    = "#555555"
+light_foreground   = "#8a8a8d"
+bright_foreground  = "#bebebe"
+red                = "#d35f5f"
+green              = "#ffc107"
+yellow             = "#b91c1c"
+blue               = "#e68e0d"
+magenta            = "#d35f5f"
+cyan               = "#bebebe"
+bright_red         = "#b91c1c"
+bright_green       = "#ffc107"
+bright_yellow      = "#b90a0a"
+bright_blue        = "#f59e0b"
+bright_magenta     = "#b91c1c"
+bright_cyan        = "#eaeaea"

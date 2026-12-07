@@ -1,0 +1,28 @@
+# Van Gogh, by Nirmal Ambasana. Licence: MIT.
+# Copyright (c) 2025 Nirmal Ambasana
+
+mode = "dark"
+
+background         = "#0a192f"
+foreground         = "#f2e2a4"
+accent             = "#e6b422"
+dark_background    = "#081226"
+darker_background  = "#060d1e"
+lighter_background = "#1c3a5e"
+muted              = "#2c4668"
+selection          = "#1c3a5e"
+dark_foreground    = "#a08b52"
+light_foreground   = "#f6f1c1"
+bright_foreground  = "#fff3c4"
+red                = "#d9822b"
+green              = "#7fb3d5"
+yellow             = "#f2e2a4"
+blue               = "#4a78a8"
+magenta            = "#d9822b"
+cyan               = "#9fd3c7"
+bright_red         = "#ff9f1c"
+bright_green       = "#9fd3c7"
+bright_yellow      = "#f6f1c1"
+bright_blue        = "#6ba4d9"
+bright_magenta     = "#ff9f1c"
+bright_cyan        = "#b8e1dd"

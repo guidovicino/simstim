@@ -12,8 +12,8 @@ import (
 
 func TestBuiltinThemes(t *testing.T) {
 	set := Load(themes.FS, "")
-	if n := len(set.List("dark")) + len(set.List("light")); n != 17 {
-		t.Errorf("%d built-in themes loaded, want 17 (see the log for skipped ones)", n)
+	if n := len(set.List("dark")) + len(set.List("light")); n != 54 {
+		t.Errorf("%d built-in themes loaded, want 54 (see the log for skipped ones)", n)
 	}
 	for _, name := range []string{"tokyo-night", "catppuccin-latte"} {
 		if _, ok := set.Get(name); !ok {
@@ -63,10 +63,6 @@ func TestParseErrors(t *testing.T) {
 		"missing accent": "mode = \"dark\"\nbackground = \"#000\"\nforeground = \"#fff\"\n",
 		"bad mode":       strings.Replace(base, `"dark"`, `"dim"`, 1),
 		"bad colour":     base + "muted = \"grey\"\n",
-		"unknown key":    base + "cursor = \"#ffffff\"\n",
-		"alias and name": base + "bg = \"#111111\"\n",
-		"bad ansi":       base + "color16 = \"#ffffff\"\n",
-		"not a string":   base + "red = 1\n",
 		"bad toml":       "mode = \n",
 	}
 	for name, data := range cases {
@@ -78,6 +74,22 @@ func TestParseErrors(t *testing.T) {
 	}
 	if _, err := Parse("Bad Name", []byte(base)); err == nil {
 		t.Error("a name with spaces should be rejected")
+	}
+	// Keys meant for other programs are ignored, not fatal.
+	extra := base + "cursor = \"#ffffff\"\norange = \"#ff8800\"\ncolor16 = \"#ffffff\"\nhyprland_active_border = \"rgba(F8F8F2ee) 45deg\"\nopacity = 0.9\nselection_background = \"#333333\"\n"
+	th, err := Parse("extra", []byte(extra))
+	if err != nil {
+		t.Fatalf("extra keys: %v", err)
+	}
+	both, err := Parse("both", []byte(base+"bg = \"#111111\"\n"))
+	if err != nil || !strings.Contains(string(both.CSS), "--bg:#000000;") {
+		t.Errorf("with bg and background set, background should win: %v", err)
+	}
+	if !strings.Contains(string(th.CSS), "--selection:#333333;") {
+		t.Error("selection_background should set the selection colour")
+	}
+	if _, err := Parse("Bad-", []byte(base)); err == nil {
+		t.Error("a name ending in a dash should be rejected")
 	}
 }
 

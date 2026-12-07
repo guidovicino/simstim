@@ -1,0 +1,28 @@
+# Apollo After Dark, by Eddie (leaflessbranch). Licence: MIT.
+# Copyright (c) 2026 Eddie (leaflessbranch)
+
+mode = "dark"
+
+background         = "#151718"
+foreground         = "#d8d0b8"
+accent             = "#e36b2c"
+dark_background    = "#0e1011"
+darker_background  = "#090a0b"
+lighter_background = "#252827"
+muted              = "#5d5d54"
+selection          = "#473322"
+dark_foreground    = "#77776c"
+light_foreground   = "#aea996"
+bright_foreground  = "#f1e8ce"
+red                = "#c95d4f"
+green              = "#8c9b67"
+yellow             = "#d5a34a"
+blue               = "#6f86a3"
+magenta            = "#9d7188"
+cyan               = "#62a29e"
+bright_red         = "#e27768"
+bright_green       = "#a5b57e"
+bright_yellow      = "#ecbc63"
+bright_blue        = "#899fbc"
+bright_magenta     = "#b789a0"
+bright_cyan        = "#7dbab6"

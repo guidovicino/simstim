@@ -1,0 +1,24 @@
+# Stillwood, by Shresth Dwivedi. Licence: MIT.
+# Copyright (c) 2025 Shresth Dwivedi
+
+mode = "dark"
+
+background = "#0f0f06"
+foreground = "#fff8ed"
+accent     = "#f85a04"
+color0     = "#0f0f06"
+color1     = "#f66732"
+color2     = "#a6c671"
+color3     = "#fae34c"
+color4     = "#f85a04"
+color5     = "#e29983"
+color6     = "#a9c2cb"
+color7     = "#fad296"
+color8     = "#989862"
+color9     = "#ffa685"
+color10    = "#d0e3b0"
+color11    = "#fff3a3"
+color12    = "#d1dbe0"
+color13    = "#f5d5cc"
+color14    = "#e2ebee"
+color15    = "#fff8ed"

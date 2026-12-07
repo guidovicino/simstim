@@ -1,0 +1,28 @@
+# Lunar Graphite, by DR0P-database. Licence: MIT.
+# Copyright (c) 2026 DR0P-database
+
+mode = "dark"
+
+background         = "#201f1c"
+foreground         = "#ddd6c5"
+accent             = "#c5af86"
+dark_background    = "#1a1917"
+darker_background  = "#161513"
+lighter_background = "#302d28"
+muted              = "#8c8577"
+selection          = "#4e483c"
+dark_foreground    = "#938b7d"
+light_foreground   = "#c5bdad"
+bright_foreground  = "#f2ebdd"
+red                = "#dc9489"
+green              = "#aeb99b"
+yellow             = "#d4ba80"
+blue               = "#a5b8cc"
+magenta            = "#bfa6b8"
+cyan               = "#a1bab3"
+bright_red         = "#f2ada1"
+bright_green       = "#c7d3af"
+bright_yellow      = "#e9cf94"
+bright_blue        = "#bfd1e3"
+bright_magenta     = "#d9bed1"
+bright_cyan        = "#bcd4ca"

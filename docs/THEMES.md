@@ -35,8 +35,9 @@ red   = "#e06c75"        # optional: error toasts
 green = "#98c379"        # optional: success toasts
 ```
 
-Colours are hex: `#rgb`, `#rrggbb` or `#rrggbbaa`. Unknown keys are an
-error, so typos do not go unnoticed.
+Colours are hex: `#rgb`, `#rrggbb` or `#rrggbbaa`. Keys simstim does not
+use, such as settings for other programs, are ignored and listed in the log,
+so a theme written for your desktop works as it is.
 
 ### Required
 
@@ -64,7 +65,8 @@ Anything left out is derived from the required colours.
 | `black` `red` `green` `yellow` `blue` `magenta` `cyan` `white` | | red and green for toasts | fixed tones, or the accent |
 | `bright_black` ... `bright_white` | | | the normal colour |
 
-Using both a key and its short form is an error.
+`selection_background` is another name for `selection`. If a theme sets
+both a key and another name for it, the full key wins.
 
 ### 16-colour terminal palette
 

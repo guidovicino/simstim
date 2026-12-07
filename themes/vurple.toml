@@ -1,0 +1,24 @@
+# Vurple, by tahfizhabib. Licence: MIT.
+# Declared MIT by its author, tahfizhabib.
+
+mode = "dark"
+
+background = "#050111"
+foreground = "#c9ffff"
+accent     = "#ae7aeb"
+color0     = "#050111"
+color1     = "#9f34f3"
+color2     = "#4efaff"
+color3     = "#46d6fd"
+color4     = "#7d7bdb"
+color5     = "#ae7aeb"
+color6     = "#39d4fe"
+color7     = "#6dfeff"
+color8     = "#2e2158"
+color9     = "#c985fe"
+color10    = "#aafdff"
+color11    = "#a0ebff"
+color12    = "#c2c1f1"
+color13    = "#dec8f9"
+color14    = "#94e8ff"
+color15    = "#c9ffff"

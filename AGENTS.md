@@ -7,9 +7,6 @@ page, one section per source, headlines linking to the original articles. It
 adds colour themes, automatic light/dark and a font choice. It is deliberately
 small; keep it that way.
 
-If `PLAN.md` exists locally, it is the current specification and overrides
-this file where they disagree.
-
 ## Commands
 
 The Go toolchain version is pinned in `mise.toml` (`mise install` provides it).

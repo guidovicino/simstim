@@ -1,0 +1,28 @@
+# Periphery, by r-bart. Licence: MIT.
+# Copyright (c) 2026 r-bart
+
+mode = "dark"
+
+background         = "#060f12"
+foreground         = "#a9c0bf"
+accent             = "#7fc9c4"
+dark_background    = "#040a0c"
+darker_background  = "#020607"
+lighter_background = "#0f2129"
+muted              = "#5c7876"
+selection          = "#17333a"
+dark_foreground    = "#587473"
+light_foreground   = "#c2d6d3"
+bright_foreground  = "#e0efec"
+red                = "#d4644a"
+green              = "#7fae8e"
+yellow             = "#c9a06a"
+blue               = "#6f9cb5"
+magenta            = "#b587a0"
+cyan               = "#7fc9c4"
+bright_red         = "#e87a5e"
+bright_green       = "#98c5a5"
+bright_yellow      = "#dcb684"
+bright_blue        = "#8bb2c9"
+bright_magenta     = "#cba0b8"
+bright_cyan        = "#9bd9d4"

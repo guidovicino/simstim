@@ -1,0 +1,28 @@
+# Sandstone Dark, by Yassine Sawahi. Licence: MIT.
+# Copyright (c) 2026 Yassine Sawahi
+
+mode = "dark"
+
+background         = "#211a15"
+foreground         = "#e8dcc6"
+accent             = "#d9764f"
+dark_background    = "#1b1511"
+darker_background  = "#15100d"
+lighter_background = "#2d241d"
+muted              = "#7d6a55"
+selection          = "#4a3a2b"
+dark_foreground    = "#a8977f"
+light_foreground   = "#d6c8b0"
+bright_foreground  = "#f4ecdd"
+red                = "#e06a55"
+green              = "#a8b566"
+yellow             = "#d8ac58"
+blue               = "#89a8d0"
+magenta            = "#cc86b0"
+cyan               = "#72b3a6"
+bright_red         = "#f08a74"
+bright_green       = "#c0cd80"
+bright_yellow      = "#ecc67e"
+bright_blue        = "#a6c1e2"
+bright_magenta     = "#e0a3c6"
+bright_cyan        = "#91cdbf"

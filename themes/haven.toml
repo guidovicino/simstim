@@ -1,0 +1,28 @@
+# Haven, by Simone Merli. Licence: MIT.
+# Copyright (c) 2026 Simone Merli
+
+mode = "light"
+
+background         = "#eee8da"
+foreground         = "#263d40"
+accent             = "#795334"
+dark_background    = "#e7dfd0"
+darker_background  = "#e2dac9"
+lighter_background = "#e2dac9"
+muted              = "#526056"
+selection          = "#cedbd5"
+dark_foreground    = "#526056"
+light_foreground   = "#344c4b"
+bright_foreground  = "#203538"
+red                = "#8c4036"
+green              = "#4c6045"
+yellow             = "#73591c"
+blue               = "#315b7b"
+magenta            = "#6c4d6c"
+cyan               = "#2e605d"
+bright_red         = "#963a30"
+bright_green       = "#3d6040"
+bright_yellow      = "#645a19"
+bright_blue        = "#265d75"
+bright_magenta     = "#634a7c"
+bright_cyan        = "#245f55"

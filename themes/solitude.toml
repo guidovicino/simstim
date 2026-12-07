@@ -1,0 +1,28 @@
+# Solitude. Licence: MIT.
+# Copyright (c) David Heinemeier Hansson
+
+mode = "dark"
+
+background         = "#101315"
+foreground         = "#cacccc"
+accent             = "#798186"
+dark_background    = "#0c0e10"
+darker_background  = "#080a0b"
+lighter_background = "#101315"
+muted              = "#4b4e55"
+selection          = "#343d41"
+dark_foreground    = "#4b4e55"
+light_foreground   = "#cbc2be"
+bright_foreground  = "#a5aeb4"
+red                = "#565d60"
+green              = "#9fa5a9"
+yellow             = "#d9dbdc"
+blue               = "#798186"
+magenta            = "#aeaeae"
+cyan               = "#707070"
+bright_red         = "#de6145"
+bright_green       = "#343d41"
+bright_yellow      = "#c9c2b4"
+bright_blue        = "#5d6367"
+bright_magenta     = "#9a9a9a"
+bright_cyan        = "#707070"

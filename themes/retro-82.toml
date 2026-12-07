@@ -1,0 +1,28 @@
+# Retro 82. Licence: MIT.
+# Copyright (c) David Heinemeier Hansson
+
+mode = "dark"
+
+background         = "#05182e"
+foreground         = "#f6dcac"
+accent             = "#faa968"
+dark_background    = "#031222"
+darker_background  = "#020c17"
+lighter_background = "#0a2540"
+muted              = "#2a6b78"
+selection          = "#134e5a"
+dark_foreground    = "#3f8f8a"
+light_foreground   = "#a7c9c6"
+bright_foreground  = "#f6dcac"
+red                = "#f85525"
+green              = "#028391"
+yellow             = "#e97b3c"
+blue               = "#3f8f8a"
+magenta            = "#3f8f8a"
+cyan               = "#8cbfb8"
+bright_red         = "#f85525"
+bright_green       = "#028391"
+bright_yellow      = "#e97b3c"
+bright_blue        = "#faa968"
+bright_magenta     = "#3f8f8a"
+bright_cyan        = "#8cbfb8"
