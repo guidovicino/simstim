@@ -29,12 +29,26 @@ func (f *fakeSource) Fetch(_ context.Context, prev Feed) (Feed, error) {
 	return next, nil
 }
 
+// waitFor polls cond for up to a second; on-demand fetches run in the
+// background.
+func waitFor(t *testing.T, cond func() bool) {
+	t.Helper()
+	for range 100 {
+		if cond() {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("condition not met within a second")
+}
+
 func TestRegistryFeeds(t *testing.T) {
+	ctx := context.Background()
 	src := &fakeSource{failing: map[string]bool{}}
 	r := NewRegistry(src, []string{"https://a.example", "https://b.example"}, 10)
-	r.Refresh(context.Background())
+	r.Refresh(ctx)
 
-	got := r.Feeds([]string{"https://b.example", "https://unknown.example", "https://a.example"})
+	got := r.Feeds(ctx, []string{"https://b.example", "https://a.example"})
 	if len(got) != 2 || got[0].URL != "https://b.example" || got[1].URL != "https://a.example" {
 		t.Fatalf("got %+v", got)
 	}
@@ -43,49 +57,73 @@ func TestRegistryFeeds(t *testing.T) {
 	}
 
 	src.failing["https://a.example"] = true
-	r.Refresh(context.Background())
-	a := r.Feeds([]string{"https://a.example"})[0]
+	r.Refresh(ctx)
+	a := r.Feeds(ctx, []string{"https://a.example"})[0]
 	if a.Err != "boom" || len(a.Items) != 1 {
 		t.Errorf("failure should keep items and report the error: %+v", a)
 	}
 }
 
+func TestRegistryRegistersUnknownFeeds(t *testing.T) {
+	ctx := context.Background()
+	src := &fakeSource{failing: map[string]bool{"https://bad.example": true}}
+	r := NewRegistry(src, []string{"https://default.example"}, 10)
+
+	got := r.Feeds(ctx, []string{"https://new.example", "https://bad.example", "https://default.example"})
+	if len(got) != 3 || got[0].URL != "https://new.example" || len(got[0].Items) != 0 {
+		t.Fatalf("new feeds should come back registered and empty: %+v", got)
+	}
+
+	waitFor(t, func() bool { return len(r.Feeds(ctx, []string{"https://new.example"})[0].Items) == 1 })
+	waitFor(t, func() bool {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		_, ok := r.entries["https://bad.example"]
+		return !ok
+	})
+
+	// A default feed that has never worked stays.
+	src.mu.Lock()
+	src.failing["https://default.example"] = true
+	src.mu.Unlock()
+	r.Refresh(ctx)
+	if d := r.Feeds(ctx, []string{"https://default.example"}); len(d) != 1 || d[0].Err != "boom" {
+		t.Errorf("default feed after failure: %+v", d)
+	}
+}
+
 func TestRegistryCapAndExpiry(t *testing.T) {
+	ctx := context.Background()
 	src := &fakeSource{}
 	r := NewRegistry(src, []string{"https://default.example"}, 2)
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	r.now = func() time.Time { return now }
 
-	if err := r.Add("https://visitor.example"); err != nil {
-		t.Fatal(err)
+	got := r.Feeds(ctx, []string{"https://visitor.example", "https://another.example"})
+	if len(got) != 1 || got[0].URL != "https://visitor.example" {
+		t.Fatalf("a full registry should skip unknown feeds: %+v", got)
 	}
-	if err := r.Add("https://visitor.example"); err != nil {
-		t.Errorf("re-adding a known feed: %v", err)
-	}
-	if err := r.Add("https://another.example"); !errors.Is(err, ErrFull) {
-		t.Errorf("err = %v, want ErrFull", err)
-	}
+	waitFor(t, func() bool { return len(r.Feeds(ctx, []string{"https://visitor.example"})[0].Items) == 1 })
 
 	now = now.Add(expireAfter - time.Hour)
-	r.Refresh(context.Background())
-	if len(r.Feeds([]string{"https://visitor.example"})) != 1 {
+	r.Refresh(ctx)
+	if len(r.Feeds(ctx, []string{"https://visitor.example"})[0].Items) != 1 {
 		t.Fatal("visitor feed expired too early")
 	}
 
 	// Feeds marked it as wanted just now; let 30 days pass without a visit.
 	now = now.Add(expireAfter + time.Hour)
+	src.mu.Lock()
 	src.fetched = nil
-	r.Refresh(context.Background())
-	if len(r.Feeds([]string{"https://visitor.example"})) != 0 {
-		t.Error("visitor feed should have expired")
+	src.mu.Unlock()
+	r.Refresh(ctx)
+	src.mu.Lock()
+	fetched := src.fetched
+	src.mu.Unlock()
+	if len(fetched) != 1 || fetched[0] != "https://default.example" {
+		t.Errorf("fetched %v after expiry, want only the default", fetched)
 	}
-	if len(r.Feeds([]string{"https://default.example"})) != 1 {
-		t.Error("default feeds never expire")
-	}
-	if len(src.fetched) != 1 || src.fetched[0] != "https://default.example" {
-		t.Errorf("fetched %v after expiry", src.fetched)
-	}
-	if err := r.Add("https://another.example"); err != nil {
-		t.Errorf("expiry should free a slot: %v", err)
+	if got := r.Feeds(ctx, []string{"https://another.example"}); len(got) != 1 {
+		t.Errorf("expiry should free a slot: %+v", got)
 	}
 }

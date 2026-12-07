@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,19 +13,31 @@ import (
 	"github.com/guidovicino/simstim/internal/feeds"
 )
 
-// fakeRegistry returns the feeds it holds that are among the requested URLs.
+// fakeRegistry returns the feeds it holds among the requested URLs and, like
+// the real registry, an empty feed for any other URL.
 type fakeRegistry []feeds.Feed
 
-func (f fakeRegistry) Feeds(urls []string) []feeds.Feed {
+func (f fakeRegistry) Feeds(_ context.Context, urls []string) []feeds.Feed {
 	var out []feeds.Feed
 	for _, u := range urls {
-		for _, feed := range f {
-			if feed.URL == u {
-				out = append(out, feed)
+		feed := feeds.Feed{URL: u}
+		for _, known := range f {
+			if known.URL == u {
+				feed = known
 			}
 		}
+		out = append(out, feed)
 	}
 	return out
+}
+
+// listCookie encodes a list the way static/app.js does.
+func listCookie(name string, list ...string) *http.Cookie {
+	var quoted []string
+	for _, u := range list {
+		quoted = append(quoted, `"`+u+`"`)
+	}
+	return &http.Cookie{Name: name, Value: url.PathEscape("[" + strings.Join(quoted, ",") + "]")}
 }
 
 func get(t *testing.T, h http.Handler, path string, cookies ...*http.Cookie) (int, string) {
@@ -64,10 +77,10 @@ func TestIndex(t *testing.T) {
 	for _, want := range []string{
 		`<section class="feed" data-feed="https://example.com/feed">`,
 		`src="https://icons.duckduckgo.com/ip3/www.example.com.ico"`,
-		`<a href="https://www.example.com/" target="_blank" rel="noopener">Long</a>`,
+		`<a href="https://www.example.com/" rel="noopener">Long</a>`,
 		`<li class="extra">`,
 		`Story 20`,
-		`aria-expanded="false">Show More</button>`,
+		`role="switch" aria-checked="false" aria-label="Read more">Show More</button>`,
 		`<a class="comments" href="https://short.example/1/comments"`,
 		`Last update failed: HTTP 429`,
 	} {
@@ -90,11 +103,10 @@ func TestIndex(t *testing.T) {
 }
 
 func TestExpandedCookie(t *testing.T) {
-	value := url.PathEscape(`["https://example.com/feed"]`)
-	_, body := get(t, New(registry, defaults), "/", &http.Cookie{Name: "expanded", Value: value})
+	_, body := get(t, New(registry, defaults), "/", listCookie("expanded", "https://example.com/feed"))
 	for _, want := range []string{
 		`<section class="feed expanded" data-feed="https://example.com/feed">`,
-		`aria-expanded="true">Show Less</button>`,
+		`aria-checked="true" aria-label="Read less">Show Less</button>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
@@ -107,10 +119,52 @@ func TestExpandedCookie(t *testing.T) {
 	}
 }
 
-func TestFetchingState(t *testing.T) {
-	_, body := get(t, New(fakeRegistry{{URL: "https://waiting.example/rss"}}, []string{"https://waiting.example/rss"}), "/")
+// order returns the feed URLs of the page's sections, in order.
+func order(body string) []string {
+	var out []string
+	for _, part := range strings.Split(body, `data-feed="`)[1:] {
+		out = append(out, part[:strings.Index(part, `"`)])
+	}
+	return out
+}
+
+func TestVisitorFeeds(t *testing.T) {
+	h := New(registry, defaults)
+	cases := []struct {
+		name   string
+		cookie *http.Cookie
+		want   string
+	}{
+		{"no cookie", nil, "https://example.com/feed https://short.example/rss"},
+		{"own order", listCookie("feeds", "https://short.example/rss", "https://example.com/feed"),
+			"https://short.example/rss https://example.com/feed"},
+		{"filtered", listCookie("feeds", "javascript:alert(1)", "https://short.example/rss", "/relative", "https://short.example/rss"),
+			"https://short.example/rss"},
+		{"empty list means defaults", listCookie("feeds"), "https://example.com/feed https://short.example/rss"},
+		{"malformed means defaults", &http.Cookie{Name: "feeds", Value: "nope"}, "https://example.com/feed https://short.example/rss"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var cookies []*http.Cookie
+			if c.cookie != nil {
+				cookies = append(cookies, c.cookie)
+			}
+			_, body := get(t, h, "/", cookies...)
+			if got := strings.Join(order(body), " "); got != c.want {
+				t.Errorf("sections %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestEmptyStates(t *testing.T) {
+	_, body := get(t, New(registry, defaults), "/", listCookie("feeds", "https://unknown.example/rss"))
 	if !strings.Contains(body, "Fetching your feeds - check back in a minute") {
-		t.Error("empty page lacks the fetching message")
+		t.Error("a list with no items yet should show the fetching message")
+	}
+	_, body = get(t, New(registry, nil), "/")
+	if !strings.Contains(body, "No feeds yet - add some from the settings menu") {
+		t.Error("no feeds at all should show the no-feeds message")
 	}
 }
 

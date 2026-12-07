@@ -64,6 +64,7 @@ type Registry struct {
 	source Source
 	max    int
 	now    func() time.Time
+	slots  chan struct{} // limits concurrent fetches, periodic and on demand
 
 	mu      sync.Mutex
 	entries map[string]*entry
@@ -72,41 +73,51 @@ type Registry struct {
 // NewRegistry returns a registry holding the default feeds, which never
 // expire, and room for at most max feeds in total.
 func NewRegistry(source Source, defaults []string, max int) *Registry {
-	r := &Registry{source: source, max: max, now: time.Now, entries: make(map[string]*entry)}
+	r := &Registry{
+		source:  source,
+		max:     max,
+		now:     time.Now,
+		slots:   make(chan struct{}, parallelFetches),
+		entries: make(map[string]*entry),
+	}
 	for _, u := range defaults {
 		r.entries[u] = &entry{feed: Feed{URL: u}, pinned: true}
 	}
 	return r
 }
 
-// Add registers a feed so the next refresh fetches it. Adding a known feed
-// only marks it as wanted.
-func (r *Registry) Add(url string) error {
+// Feeds returns the feeds for urls, in the same order, and marks them as
+// wanted. An unknown URL is registered and fetched in the background, so it
+// comes back without items this time; once the registry is full, unknown
+// URLs are skipped.
+func (r *Registry) Feeds(ctx context.Context, urls []string) []Feed {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	if e, ok := r.entries[url]; ok {
-		e.wanted = r.now()
-		return nil
-	}
-	if len(r.entries) >= r.max {
-		return ErrFull
-	}
-	r.entries[url] = &entry{feed: Feed{URL: url}, wanted: r.now()}
-	return nil
-}
-
-// Feeds returns the known feeds among urls, in the same order, and marks
-// them as wanted. Unknown URLs are skipped.
-func (r *Registry) Feeds(urls []string) []Feed {
-	r.mu.Lock()
-	defer r.mu.Unlock()
 	now := r.now()
 	out := make([]Feed, 0, len(urls))
+	var added []Feed
+	skipped := 0
 	for _, u := range urls {
-		if e, ok := r.entries[u]; ok {
-			e.wanted = now
-			out = append(out, e.feed)
+		e, ok := r.entries[u]
+		if !ok {
+			if len(r.entries) >= r.max {
+				skipped++
+				continue
+			}
+			e = &entry{feed: Feed{URL: u}}
+			r.entries[u] = e
+			added = append(added, e.feed)
 		}
+		e.wanted = now
+		out = append(out, e.feed)
+	}
+	r.mu.Unlock()
+
+	if skipped > 0 {
+		slog.Warn("feed registry full, feeds skipped", "max_feeds", r.max, "skipped", skipped)
+	}
+	if len(added) > 0 {
+		// The fetch outlives the request that asked for it.
+		go r.fetchAll(context.WithoutCancel(ctx), added)
 	}
 	return out
 }
@@ -140,33 +151,44 @@ func (r *Registry) Refresh(ctx context.Context) {
 	}
 	r.mu.Unlock()
 
+	r.fetchAll(ctx, pending)
+}
+
+// fetchAll fetches feeds concurrently, within the registry's limit, and
+// waits for all of them.
+func (r *Registry) fetchAll(ctx context.Context, list []Feed) {
 	var wg sync.WaitGroup
-	slots := make(chan struct{}, parallelFetches)
-	for _, prev := range pending {
-		slots <- struct{}{}
+	for _, prev := range list {
+		r.slots <- struct{}{}
 		wg.Go(func() {
-			defer func() { <-slots }()
-			r.store(r.fetch(ctx, prev))
+			defer func() { <-r.slots }()
+			next, err := r.source.Fetch(ctx, prev)
+			r.store(next, err)
 		})
 	}
 	wg.Wait()
 }
 
-func (r *Registry) fetch(ctx context.Context, prev Feed) Feed {
-	next, err := r.source.Fetch(ctx, prev)
-	if err != nil {
-		slog.Warn("feed fetch failed", "url", prev.URL, "err", err)
-		next = prev
-		next.Err = err.Error()
-	}
-	return next
-}
-
-// store saves a fetched feed, unless it left the registry meanwhile.
-func (r *Registry) store(f Feed) {
+// store saves the outcome of a fetch. A failure keeps the last good items
+// and records the error. A visitor feed that fails before it ever worked is
+// dropped instead, so a bad URL costs one fetch per visit rather than one
+// per refresh for 30 days. Nothing is saved for a feed that left the
+// registry meanwhile.
+func (r *Registry) store(f Feed, err error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if e, ok := r.entries[f.URL]; ok {
-		e.feed = f
+	e, ok := r.entries[f.URL]
+	if !ok {
+		return
 	}
+	if err == nil {
+		e.feed = f
+		return
+	}
+	slog.Warn("feed fetch failed", "url", f.URL, "err", err)
+	if !e.pinned && e.feed.Updated.IsZero() {
+		delete(r.entries, f.URL)
+		return
+	}
+	e.feed.Err = err.Error()
 }

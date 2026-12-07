@@ -17,14 +17,14 @@
     <section class="feed{{if .Expanded}} expanded{{end}}" data-feed="{{.URL}}">
       <h2>
         <img class="icon" src="{{.Icon}}" alt="" width="16" height="16" loading="lazy">
-        <a href="{{.Site}}" target="_blank" rel="noopener">{{.Title}}</a>
+        <a href="{{.Site}}" rel="noopener">{{.Title}}</a>
       </h2>
       <ol>
         {{- range $i, $item := .Items}}
         <li{{if ge $i $.Visible}} class="extra"{{end}}>
           <a href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a>
           {{- if .Comments}}
-          <a class="comments" href="{{.Comments}}" target="_blank" rel="noopener" title="Comments" aria-label="Comments">
+          <a class="comments" href="{{.Comments}}" target="_blank" rel="noopener" title="View comments" aria-label="View comments">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12v8H7l-3 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
           </a>
           {{- end}}
@@ -32,14 +32,20 @@
         {{- end}}
       </ol>
       {{- if .HasMore}}
-      <button type="button" class="more" aria-expanded="{{.Expanded}}">{{if .Expanded}}Show Less{{else}}Show More{{end}}</button>
+      <button type="button" class="more" role="switch" aria-checked="{{.Expanded}}" aria-label="Read {{if .Expanded}}less{{else}}more{{end}}">Show {{if .Expanded}}Less{{else}}More{{end}}</button>
       {{- end}}
       {{- if .Err}}
       <p class="status">Last update failed: {{.Err}}</p>
       {{- end}}
     </section>
     {{- else}}
-    <p class="status">Fetching your feeds - check back in a minute</p>
+    <div class="empty">
+      {{- if .Listed}}
+      <h2>Fetching your feeds - check back in a minute</h2>
+      {{- else}}
+      <h2>No feeds yet - add some from the settings menu</h2>
+      {{- end}}
+    </div>
     {{- end}}
   </main>
   <footer>

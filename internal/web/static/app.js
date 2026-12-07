@@ -29,7 +29,8 @@ document.addEventListener("click", (event) => {
   const section = button.closest("[data-feed]");
   const expanded = section.classList.toggle("expanded");
   button.textContent = expanded ? "Show Less" : "Show More";
-  button.setAttribute("aria-expanded", expanded);
+  button.setAttribute("aria-checked", expanded);
+  button.setAttribute("aria-label", expanded ? "Read less" : "Read more");
 
   const url = section.dataset.feed;
   const list = (readCookie("expanded") || []).filter((u) => u !== url);

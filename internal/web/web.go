@@ -6,6 +6,7 @@
 package web
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"html/template"
@@ -14,15 +15,23 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/guidovicino/simstim/internal/config"
 	"github.com/guidovicino/simstim/internal/feeds"
 )
 
 // visibleItems is how many headlines a section shows before "Show More".
 const visibleItems = 15
 
-// expandedCookie lists the feeds whose sections the visitor expanded, as a
-// URI-encoded JSON array of feed URLs. static/app.js writes it.
-const expandedCookie = "expanded"
+// Cookies hold URI-encoded JSON arrays of feed URLs; static/app.js writes
+// them. feedsCookie is the visitor's own list of sources, in order;
+// expandedCookie lists the sections the visitor expanded.
+const (
+	feedsCookie    = "feeds"
+	expandedCookie = "expanded"
+)
+
+// maxVisitorFeeds caps the visitor's list, as spike.news caps an import.
+const maxVisitorFeeds = 100
 
 //go:embed templates static
 var assets embed.FS
@@ -31,7 +40,7 @@ var page = template.Must(template.ParseFS(assets, "templates/index.html"))
 
 // Registry is what the handlers need from the feed registry.
 type Registry interface {
-	Feeds(urls []string) []feeds.Feed
+	Feeds(ctx context.Context, urls []string) []feeds.Feed
 }
 
 // New returns the HTTP handler. defaults is the list of feeds shown to every
@@ -43,10 +52,12 @@ func New(reg Registry, defaults []string) http.Handler {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		list := pageFeeds(r, reg, defaults)
 		data := struct {
 			Sections []section
+			Listed   bool // the visitor has feeds, even if none has items yet
 			Visible  int
-		}{sections(reg.Feeds(defaults), cookieList(r, expandedCookie)), visibleItems}
+		}{sections(list, cookieList(r, expandedCookie)), len(list) > 0, visibleItems}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := page.Execute(w, data); err != nil {
 			slog.Error("render page", "err", err)
@@ -54,6 +65,35 @@ func New(reg Registry, defaults []string) http.Handler {
 	})
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	return mux
+}
+
+// pageFeeds returns the feeds the page shows: the visitor's own list when
+// the feeds cookie holds one, the defaults otherwise. As on spike.news, an
+// empty list, or one that yields nothing, falls back to the defaults.
+func pageFeeds(r *http.Request, reg Registry, defaults []string) []feeds.Feed {
+	if own := visitorFeeds(r); len(own) > 0 {
+		if list := reg.Feeds(r.Context(), own); len(list) > 0 {
+			return list
+		}
+	}
+	return reg.Feeds(r.Context(), defaults)
+}
+
+// visitorFeeds reads the feeds cookie, keeping each http(s) URL once, up to
+// maxVisitorFeeds.
+func visitorFeeds(r *http.Request) []string {
+	var out []string
+	seen := make(map[string]bool)
+	for _, u := range cookieList(r, feedsCookie) {
+		if len(out) == maxVisitorFeeds {
+			break
+		}
+		if !seen[u] && config.IsFeedURL(u) {
+			seen[u] = true
+			out = append(out, u)
+		}
+	}
+	return out
 }
 
 // section is one feed as the page shows it.

@@ -74,6 +74,8 @@ h2 .icon { flex: none; width: 1rem; height: 1rem; }
 
 .status { color: var(--muted); margin: 0.5rem 0 0; font-size: 0.875rem; }
 
+.empty h2 { border: 0; color: var(--muted); font-weight: normal; }
+
 footer {
   margin-top: 3rem;
   border-top: 1px solid var(--rule);
