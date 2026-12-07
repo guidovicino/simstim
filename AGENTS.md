@@ -34,7 +34,8 @@ internal/feeds/     fetching, parsing, the feed registry and feed search
 internal/theme/     colour theme loading, validation and CSS
 internal/web/       HTTP handlers, HTML templates, static assets and fonts
 themes/             the built-in colour themes (embedded) and their credits
-docs/               user documentation (THEMES.md)
+docs/               user documentation (DEPLOY.md, THEMES.md)
+contrib/            install.sh and the systemd unit, shipped in each release
 ```
 
 ## Rules

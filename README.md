@@ -23,6 +23,9 @@ examples.
 Without containers, every
 [release](https://github.com/guidovicino/simstim/releases) has static Linux
 binaries for amd64 and arm64, with a `checksums.txt` to verify them.
+On Debian or Ubuntu, a Proxmox LXC container included,
+[`contrib/install.sh`](contrib/install.sh) installs and updates simstim as a
+systemd service; see [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 From source:
 

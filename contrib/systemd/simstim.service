@@ -1,0 +1,36 @@
+# simstim as a systemd service, installed by contrib/install.sh.
+# Change the port or flags with "systemctl edit simstim" rather than here:
+# an update replaces this file.
+[Unit]
+Description=simstim news aggregator
+Documentation=https://github.com/guidovicino/simstim
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/simstim/simstim -listen :8080 -config /etc/simstim/config.toml -themes /etc/simstim/themes
+Restart=on-failure
+
+# simstim keeps its state in memory and only reads its files. A fixed
+# system user rather than DynamicUser, which fails in some containers.
+User=simstim
+Group=simstim
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+# ProtectKernelTunables and ProtectControlGroups are left out: remounting
+# /proc/sys and /sys/fs/cgroup fails in containers, and an unprivileged
+# user cannot write there anyway.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

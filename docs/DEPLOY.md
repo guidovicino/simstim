@@ -45,7 +45,36 @@ Settings worth a look for a self-hosted instance:
 `/simstim -listen :8080 -healthcheck`; if you change the listening port,
 change the health check too.
 
+## systemd service, such as a Proxmox LXC container
+
+On Debian or Ubuntu with systemd, [`contrib/install.sh`](../contrib/install.sh)
+installs the latest release as a service. Run it as root, in a Proxmox LXC
+container too:
+
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/guidovicino/simstim/main/contrib/install.sh)"
+```
+
+It downloads the release for this machine's architecture, checks it against
+`checksums.txt`, and installs:
+
+- `/opt/simstim/simstim`, run by the `simstim` system user;
+- [`simstim.service`](../contrib/systemd/simstim.service), on port 8080,
+  with systemd's sandboxing;
+- `/etc/simstim/config.toml`, a commented stub, only if there is none, and
+  an empty `/etc/simstim/themes/`.
+
+Run the same command again to update: it does nothing when the latest
+release is already installed, and never touches your `config.toml`.
+`SIMSTIM_VERSION=v1.2.3` installs a given release instead.
+
+After changing the settings, `systemctl restart simstim`. To change the port
+or the flags, use `systemctl edit simstim`, since an update replaces the
+service file. Logs: `journalctl -u simstim`.
+
 ## Binary
+
+Every release has static binaries for Linux amd64 and arm64. From source:
 
 ```sh
 go build -o simstim ./cmd/simstim

@@ -88,7 +88,7 @@ jobs:
             mkdir "dist/$name"
             CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath \
               -ldflags="-s -w -X main.version=$v" -o "dist/$name/simstim" ./cmd/simstim
-            cp LICENSE README.md "dist/$name/"
+            cp LICENSE README.md contrib/systemd/simstim.service "dist/$name/"
             tar -C dist --owner=0 --group=0 -czf "dist/$name.tar.gz" "$name"
           done
           (cd dist && sha256sum *.tar.gz > checksums.txt)
