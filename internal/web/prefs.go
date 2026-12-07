@@ -36,6 +36,16 @@ func readPrefs(r *http.Request, def Prefs, themes *theme.Set) Prefs {
 			}
 		}
 	}
+	// ?theme=name shows that theme for this request only, whatever the
+	// device prefers; the cookie is left alone.
+	if t, ok := themes.Get(r.URL.Query().Get("theme")); ok {
+		if t.Mode == "dark" {
+			p.ThemeDark = t.Name
+		} else {
+			p.ThemeLight = t.Name
+		}
+		p.Mode = t.Mode
+	}
 	if t, ok := themes.Get(p.ThemeDark); !ok || t.Mode != "dark" {
 		p.ThemeDark = def.ThemeDark
 	}

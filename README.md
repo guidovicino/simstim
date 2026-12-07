@@ -79,7 +79,9 @@ Visitors also choose their own look there: a dark and a light colour theme,
 whether to follow the device's light or dark setting, the font, the text size
 and a left-handed layout. simstim ships 55 themes (see
 [`themes/CREDITS.md`](themes/CREDITS.md)); [`docs/THEMES.md`](docs/THEMES.md)
-explains how to write your own.
+explains how to write your own. Adding `?theme=name` to the address, for
+example `?theme=nord`, shows that theme in its own mode for that page only,
+without changing the saved choice.
 
 Press **r** or the refresh button to reload the headlines without leaving the
 page. On phones simstim can be installed as an app from the browser's menu.

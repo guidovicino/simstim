@@ -339,6 +339,27 @@ func TestPrefs(t *testing.T) {
 	if !strings.Contains(body, `data-font="system" data-size="normal">`) || !strings.Contains(body, `media="(prefers-color-scheme: dark)"`) {
 		t.Error("unknown preference values should fall back to the defaults")
 	}
+
+	// ?theme= forces one theme and its mode over the cookie, for that request.
+	latte := mustTheme(t, "catppuccin-latte")
+	_, body = get(t, h, "/?theme=catppuccin-latte", &http.Cookie{Name: "prefs", Value: url.PathEscape(`{"mode":"dark","font":"inter"}`)})
+	for _, want := range []string{
+		`id="theme-light" href="` + latte.Href + `" media="all"`,
+		`id="theme-dark" href="` + dark.Href + `" media="not all"`,
+		`data-font="inter"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page with ?theme= lacks %q", want)
+		}
+	}
+	_, body = get(t, h, "/?theme=nord")
+	if !strings.Contains(body, `href="`+nord.Href+`" media="all"`) {
+		t.Error("?theme= with a dark theme should force it in dark mode")
+	}
+	_, body = get(t, h, "/?theme=no-such-theme")
+	if !strings.Contains(body, `media="(prefers-color-scheme: dark)"`) {
+		t.Error("an unknown ?theme= should be ignored")
+	}
 }
 
 func mustTheme(t *testing.T, name string) *theme.Theme {
