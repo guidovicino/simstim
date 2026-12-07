@@ -27,6 +27,7 @@ type Config struct {
 	MaxFeeds             int           `toml:"max_feeds"`
 	AllowPrivateNetworks bool          `toml:"allow_private_networks"`
 	FeedSearch           bool          `toml:"feed_search"`
+	PublicURL            string        `toml:"public_url"`
 	Defaults             Defaults      `toml:"defaults"`
 }
 
@@ -78,6 +79,9 @@ func Load(path string) (Config, error) {
 
 func (c Config) validate() error {
 	var errs []error
+	if c.PublicURL != "" && !IsFeedURL(c.PublicURL) {
+		errs = append(errs, fmt.Errorf("public_url must be an http(s) address, got %q", c.PublicURL))
+	}
 	if c.Refresh < time.Minute {
 		errs = append(errs, fmt.Errorf("refresh must be at least 1m, got %s", c.Refresh))
 	}

@@ -12,8 +12,29 @@
 <html lang="en" data-font="{{.Prefs.Font}}" data-size="{{.Prefs.Size}}"{{if .Prefs.Sinister}} data-sinister{{end}}>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>simstim</title>
+  <meta name="description" content="{{.Description}}">
+  <meta property="og:site_name" content="simstim">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="simstim - simple news aggregator">
+  <meta property="og:description" content="{{.Description}}">
+  {{- if .PublicURL}}
+  <meta property="og:url" content="{{.PublicURL}}">
+  <meta property="og:image" content="{{.PublicURL}}static/icons/og-1200x630.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  {{- end}}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="apple-mobile-web-app-title" content="simstim">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="static/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
+  <link rel="mask-icon" href="static/mask-icon.svg" color="#1a1b26">
+  <link rel="preconnect" href="https://icons.duckduckgo.com">
   <meta name="theme-color" id="theme-color-dark" content="{{.Dark.Background}}" media="{{.DarkMedia}}">
   <meta name="theme-color" id="theme-color-light" content="{{.Light.Background}}" media="{{.LightMedia}}">
   <link rel="stylesheet" href="static/style.css">
@@ -31,6 +52,9 @@
       <button type="button" class="round" id="edit-toggle" aria-label="Edit feeds" aria-pressed="false" title="Edit feeds">
         <svg class="when-off" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         <svg class="when-on" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="round" id="refresh" aria-label="Refresh feeds" title="Refresh feeds (r)">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </aside>
   </header>

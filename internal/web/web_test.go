@@ -382,3 +382,72 @@ func TestFontsMatchConfig(t *testing.T) {
 		t.Errorf("web fonts %v differ from config.Fonts %v", ids, config.Fonts)
 	}
 }
+
+func TestManifestAndIcons(t *testing.T) {
+	h := newHandler(registry, nil, defaults)
+	code, body := get(t, h, "/manifest.json")
+	var m map[string]any
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &m) != nil {
+		t.Fatalf("manifest: %d %s", code, body)
+	}
+	if m["start_url"] != "./" || m["scope"] != "./" || m["display"] != "standalone" || m["theme_color"] != "#1a1b26" {
+		t.Errorf("manifest: %v", m)
+	}
+	for _, ic := range m["icons"].([]any) {
+		src := ic.(map[string]any)["src"].(string)
+		if code, _ := get(t, h, "/"+src); code != http.StatusOK {
+			t.Errorf("icon %s: %d", src, code)
+		}
+	}
+	for _, path := range []string{"/favicon.ico", "/static/logo.svg", "/static/mask-icon.svg", "/static/icons/apple-touch-icon.png", "/static/icons/og-1200x630.png"} {
+		if code, _ := get(t, h, path); code != http.StatusOK {
+			t.Errorf("%s: %d", path, code)
+		}
+	}
+}
+
+func TestHeadMetadata(t *testing.T) {
+	_, body := get(t, newHandler(registry, nil, defaults), "/")
+	for _, want := range []string{
+		`viewport-fit=cover`,
+		`<meta property="og:title" content="simstim - simple news aggregator">`,
+		`<link rel="manifest" href="manifest.json">`,
+		`<link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">`,
+		`id="refresh" aria-label="Refresh feeds"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "og:url") || strings.Contains(body, "og:image") {
+		t.Error("og:url and og:image need public_url")
+	}
+
+	h := New(Options{Registry: registry, Feeds: defaults, Themes: testThemes, Prefs: defaultPrefs, PublicURL: "https://news.example.com/sub"})
+	_, body = get(t, h, "/")
+	for _, want := range []string{
+		`<meta property="og:url" content="https://news.example.com/sub/">`,
+		`<meta property="og:image" content="https://news.example.com/sub/static/icons/og-1200x630.png">`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page with public_url lacks %q", want)
+		}
+	}
+}
+
+// panicRegistry breaks while the page is built.
+type panicRegistry struct{ fakeRegistry }
+
+func (panicRegistry) Feeds(context.Context, []string) []feeds.Feed { panic("registry exploded") }
+
+func TestErrorPage(t *testing.T) {
+	code, body := get(t, newHandler(panicRegistry{}, nil, defaults), "/")
+	if code != http.StatusInternalServerError {
+		t.Errorf("status %d, want 500", code)
+	}
+	for _, want := range []string{"Oops, it looks like the page broke :(", "registry exploded", `<a class="button" href="">Refresh page</a>`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("error page lacks %q", want)
+		}
+	}
+}

@@ -63,11 +63,12 @@ func run(listen, configPath, themesDir string) error {
 	srv := &http.Server{
 		Addr: listen,
 		Handler: web.New(web.Options{
-			Registry: registry,
-			Search:   search,
-			Feeds:    d.Feeds,
-			Themes:   set,
-			Prefs:    web.Prefs{ThemeDark: d.ThemeDark, ThemeLight: d.ThemeLight, Mode: d.Mode, Font: d.Font, Size: d.Size},
+			Registry:  registry,
+			Search:    search,
+			Feeds:     d.Feeds,
+			Themes:    set,
+			Prefs:     web.Prefs{ThemeDark: d.ThemeDark, ThemeLight: d.ThemeLight, Mode: d.Mode, Font: d.Font, Size: d.Size},
+			PublicURL: cfg.PublicURL,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}

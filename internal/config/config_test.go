@@ -74,6 +74,7 @@ func TestErrors(t *testing.T) {
 		"bad font":        "[defaults]\nfont = \"comic-sans\"\n",
 		"bad size":        "[defaults]\nsize = \"huge\"\n",
 		"empty theme":     "[defaults]\ntheme_dark = \"\"\n",
+		"bad public url":  "public_url = \"news.example.com\"\n",
 	}
 	for name, content := range cases {
 		t.Run(name, func(t *testing.T) {

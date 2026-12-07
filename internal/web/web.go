@@ -6,15 +6,18 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html/template"
 	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/guidovicino/simstim/internal/config"
 	"github.com/guidovicino/simstim/internal/feeds"
@@ -38,7 +41,14 @@ const maxVisitorFeeds = 100
 //go:embed templates static
 var assets embed.FS
 
-var page = template.Must(template.ParseFS(assets, "templates/index.html"))
+var (
+	page      = template.Must(template.ParseFS(assets, "templates/index.html"))
+	errorPage = template.Must(template.ParseFS(assets, "templates/error.html"))
+)
+
+// description says what simstim is, for search engines, link previews and
+// the installed app.
+const description = "A simple, self-hosted news aggregator."
 
 // Registry is what the handlers need from the feed registry.
 type Registry interface {
@@ -58,6 +68,9 @@ type Options struct {
 	Feeds    []string // the default feeds, for visitors without their own
 	Themes   *theme.Set
 	Prefs    Prefs // the default appearance
+	// PublicURL is where people reach this simstim, for link previews; empty
+	// leaves out the previews' absolute URLs.
+	PublicURL string
 }
 
 // New returns the HTTP handler.
@@ -66,6 +79,10 @@ func New(o Options) http.Handler {
 	static, err := fs.Sub(assets, "static")
 	if err != nil {
 		panic(err)
+	}
+	publicURL := o.PublicURL
+	if publicURL != "" && !strings.HasSuffix(publicURL, "/") {
+		publicURL += "/"
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -91,6 +108,9 @@ func New(o Options) http.Handler {
 			Fonts                 []font
 			FontCSS               template.CSS
 			Sizes                 []string
+
+			Description string
+			PublicURL   string
 		}{
 			Sections: sections(list, cookieList(r, expandedCookie)),
 			Listed:   len(list) > 0,
@@ -109,11 +129,28 @@ func New(o Options) http.Handler {
 			Fonts:       fonts,
 			FontCSS:     fontCSS,
 			Sizes:       config.Sizes,
+
+			Description: description,
+			PublicURL:   publicURL,
+		}
+		var buf bytes.Buffer
+		if err := page.Execute(&buf, data); err != nil {
+			showError(w, err)
+			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := page.Execute(w, data); err != nil {
-			slog.Error("render page", "err", err)
-		}
+		w.Write(buf.Bytes())
+	})
+
+	// The manifest sits next to the page, so its relative start_url and
+	// scope point at the page wherever simstim is mounted.
+	manifest := webManifest(o)
+	mux.HandleFunc("GET /manifest.json", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/manifest+json")
+		w.Write(manifest)
+	})
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, static, "favicon.ico")
 	})
 
 	mux.HandleFunc("GET /themes/{file}", func(w http.ResponseWriter, r *http.Request) {
@@ -169,7 +206,79 @@ func New(o Options) http.Handler {
 	}
 
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
-	return mux
+	return recoverPanics(mux)
+}
+
+// showError answers with the error page, as spike.news shows its own when
+// the page breaks.
+func showError(w http.ResponseWriter, err error) {
+	slog.Error("page failed", "err", err)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusInternalServerError)
+	if err := errorPage.Execute(w, err.Error()); err != nil {
+		slog.Error("render error page", "err", err)
+	}
+}
+
+// recoverPanics turns a panic in a handler into the error page instead of
+// a dropped connection.
+func recoverPanics(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if v := recover(); v != nil {
+				if v == http.ErrAbortHandler {
+					panic(v)
+				}
+				showError(w, fmt.Errorf("%v", v))
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+// webManifest describes simstim as an installable app. Its colours are the
+// default dark theme's. Paths are relative to the manifest.
+func webManifest(o Options) []byte {
+	colour := "#1a1b26"
+	if t, ok := o.Themes.Get(o.Prefs.ThemeDark); ok {
+		colour = t.Background
+	}
+	type icon struct {
+		Src     string `json:"src"`
+		Sizes   string `json:"sizes"`
+		Type    string `json:"type"`
+		Purpose string `json:"purpose,omitempty"`
+	}
+	m := struct {
+		ID              string `json:"id"`
+		Name            string `json:"name"`
+		ShortName       string `json:"short_name"`
+		Description     string `json:"description"`
+		Lang            string `json:"lang"`
+		Dir             string `json:"dir"`
+		StartURL        string `json:"start_url"`
+		Scope           string `json:"scope"`
+		Display         string `json:"display"`
+		Orientation     string `json:"orientation"`
+		ThemeColor      string `json:"theme_color"`
+		BackgroundColor string `json:"background_color"`
+		Icons           []icon `json:"icons"`
+	}{
+		ID: "./", Name: "simstim", ShortName: "simstim", Description: description,
+		Lang: "en", Dir: "ltr", StartURL: "./", Scope: "./",
+		Display: "standalone", Orientation: "portrait",
+		ThemeColor: colour, BackgroundColor: colour,
+		Icons: []icon{
+			{Src: "static/icons/icon-192.png", Sizes: "192x192", Type: "image/png"},
+			{Src: "static/icons/icon-512.png", Sizes: "512x512", Type: "image/png"},
+			{Src: "static/icons/maskable-512.png", Sizes: "512x512", Type: "image/png", Purpose: "maskable"},
+		},
+	}
+	out, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		panic(err)
+	}
+	return out
 }
 
 // pageFeeds returns the feeds the page shows: the visitor's own list when

@@ -79,6 +79,56 @@ document.addEventListener("click", (event) => {
   writeCookie("expanded", list);
 });
 
+// ---- Links and refresh ------------------------------------------------------
+
+// As on spike.news, headlines open in a new tab on wide screens and in the
+// same tab below 1024px.
+function applyLinkTargets() {
+  const target = window.innerWidth < 1024 ? "_self" : "_blank";
+  document.querySelectorAll("#feeds a.headline, #feeds a.comments").forEach((a) => { a.target = target; });
+}
+
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(applyLinkTargets, 50);
+});
+
+// refreshFeeds reloads the sources from the server without reloading the
+// page, so edit mode, scroll position and open sections stay as they are.
+let refreshing = false;
+async function refreshFeeds() {
+  if (refreshing) return;
+  refreshing = true;
+  const button = document.getElementById("refresh");
+  button.classList.add("loading");
+  try {
+    const res = await fetch(location.href, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const fresh = new DOMParser().parseFromString(await res.text(), "text/html").getElementById("feeds");
+    if (!fresh) throw new Error("no feeds in the page");
+    const grid = document.getElementById("feeds");
+    grid.replaceChildren(...fresh.childNodes);
+    grid.querySelectorAll("img.icon").forEach(watchIcon);
+    applyLinkTargets();
+    renderedList = listURLs(); // the grid now shows the saved list
+  } catch (err) {
+    console.error("refreshFeeds", err);
+    notify("danger", "Could not load feeds");
+  } finally {
+    button.classList.remove("loading");
+    refreshing = false;
+  }
+}
+
+// The "r" key refreshes, unless a modifier is held or the visitor is typing.
+document.addEventListener("keydown", (event) => {
+  if ((event.key !== "r" && event.key !== "R") || event.ctrlKey || event.metaKey || event.altKey) return;
+  const t = event.target;
+  if (t?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t?.tagName)) return;
+  refreshFeeds();
+});
+
 // ---- Preferences ----------------------------------------------------------
 
 // Each change applies at once and is saved in the "prefs" cookie; the
@@ -326,6 +376,8 @@ function wireForm(form, onSubmit) {
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("img.icon").forEach(watchIcon);
   renderedList = listURLs();
+  applyLinkTargets();
+  document.getElementById("refresh").addEventListener("click", refreshFeeds);
 
   const toggle = document.getElementById("edit-toggle");
   toggle.addEventListener("click", () => setEditing(toggle.getAttribute("aria-pressed") !== "true"));

@@ -17,11 +17,11 @@
   --font: system-ui, sans-serif;
 
   --p-x: 0.5rem; /* side padding of the page */
-  --h-header: 50px;
+  --h-header: max(50px, calc(env(safe-area-inset-top, 0px) + 50px));
   --w-col: 400px;
   --h-row: 700px;
 }
-@media (min-width: 576px) { :root { --h-header: 70px; } }
+@media (min-width: 576px) { :root { --h-header: calc(env(safe-area-inset-top, 0px) + 70px); } }
 @media (min-width: 768px) { :root { --p-x: 1rem; } }
 @media (min-width: 1400px) { :root { --p-x: 2rem; } }
 
@@ -55,7 +55,7 @@ button, input, select { font: inherit; color: inherit; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 1rem;
+  padding: env(safe-area-inset-top, 0px) 1rem 0;
   background: var(--bg);
   border-bottom: 1px solid var(--rule);
 }
@@ -63,7 +63,7 @@ button, input, select { font: inherit; color: inherit; }
 main { padding: calc(var(--h-header) + 1.25rem) var(--p-x) 1.25rem; }
 
 @media (min-width: 992px) {
-  .top { position: static; padding: 0 var(--p-x); }
+  .top { position: static; height: 70px; padding: 0 var(--p-x); }
   main { padding: 0.6rem var(--p-x) 1.25rem; }
 }
 
@@ -283,6 +283,28 @@ input:hover, select:hover { background: var(--bg-lighter); }
   animation: spin 0.5s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Error page. */
+.error {
+  width: min(95vw, 30rem);
+  margin: 4rem auto;
+  padding: 2rem;
+  background: var(--bg-lighter);
+  text-align: center;
+}
+.error pre { white-space: pre-wrap; color: var(--muted); }
+.button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 0.25rem;
+  background: var(--red);
+  color: var(--bg);
+  font-weight: bold;
+}
+.button:hover, .button:focus-visible { color: var(--bg); }
+
+/* Refresh: the button spins while feeds load. */
+#refresh.loading svg { animation: spin 0.5s linear infinite; }
 
 footer {
   display: flex;

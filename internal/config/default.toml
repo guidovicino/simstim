@@ -21,6 +21,11 @@ allow_private_networks = false
 # Feedly may change or block it at any time, and its terms of use apply.
 feed_search = false
 
+# The address people use to reach this simstim, such as
+# "https://news.example.com/". Optional: it is only used for link previews
+# (Open Graph), which need absolute URLs. Every other link stays relative.
+public_url = ""
+
 # What a visitor sees before changing anything. Visitors can change all of
 # it for themselves in edit mode.
 [defaults]
