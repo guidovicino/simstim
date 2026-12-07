@@ -34,6 +34,7 @@ internal/feeds/     fetching, parsing, the feed registry and feed search
 internal/theme/     colour theme loading, validation and CSS
 internal/web/       HTTP handlers, HTML templates, static assets and fonts
 themes/             the built-in colour themes (embedded) and their credits
+packs/              ready-made feed lists for the import button
 docs/               user documentation (DEPLOY.md, THEMES.md)
 contrib/            install.sh and the systemd unit, shipped in each release
 ```
@@ -65,6 +66,7 @@ contrib/            install.sh and the systemd unit, shipped in each release
 
 - Go version changes: update `mise.toml`, `go.mod` and the `Dockerfile`.
 
+- Default feeds change: update `packs/spike.txt` (a test checks it).
 - Config keys change: update `internal/config/default.toml` (it doubles as the
   documented example) and the README.
 - Theme format changes: update `docs/THEMES.md`.

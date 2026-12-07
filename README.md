@@ -70,6 +70,11 @@ add a feed by URL, remove, reorder, reset to the defaults, and export or
 import the list as a text file. The list lives in a cookie in the visitor's
 browser; there are no accounts.
 
+The [`packs/`](packs/) directory holds ready-made lists to import: `spike`
+(the built-in defaults, after spike.news), `italian` (the main Italian
+news sources) and `guido` (a personal mix). An import replaces the current
+list rather than adding to it.
+
 Visitors also choose their own look there: a dark and a light colour theme,
 whether to follow the device's light or dark setting, the font, the text size
 and a left-handed layout. simstim ships 55 themes (see

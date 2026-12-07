@@ -1,0 +1,18 @@
+# italian: the main Italian news sources. Il Post, Corriere and Il Sole 24
+# Ore first, then the other national dailies, the news agencies and the
+# online-only outlets.
+https://www.ilpost.it/feed
+https://www.corriere.it/feed-hp/homepage.xml
+https://www.ilsole24ore.com/rss/italia.xml
+https://www.repubblica.it/rss/homepage/rss2.0.xml
+https://www.lastampa.it/rss
+https://www.ilmessaggero.it/rss/home.xml
+https://www.ilfattoquotidiano.it/feed/
+https://www.laverita.info/feeds/feed.rss
+https://www.editorialedomani.it/rss
+https://www.ilmanifesto.it/feed
+https://www.ansa.it/sito/ansait_rss.xml
+https://www.agi.it/rss
+https://www.rainews.it/rss/ultimora
+https://www.open.online/feed/
+https://www.today.it/rss

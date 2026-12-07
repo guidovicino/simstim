@@ -1,0 +1,32 @@
+# guido: a personal mix. Italian, world and financial news, tech news,
+# Linux and Fedora, data and AI, cryptography and security, electronics,
+# and a few people worth reading.
+https://www.ilpost.it/feed
+https://www.corriere.it/feed-hp/homepage.xml
+https://www.ilsole24ore.com/rss/finanza.xml
+https://news.ycombinator.com/rss
+https://feeds.bbci.co.uk/news/rss.xml?edition=uk
+https://www.bellingcat.com/feed/
+https://lobste.rs/rss
+http://rss.slashdot.org/slashdot/slashdotmain
+https://www.theregister.co.uk/headlines.atom
+http://feeds.arstechnica.com/arstechnica/index
+https://www.wired.com/feed/rss
+http://www.theverge.com/rss/index.xml
+https://www.engadget.com/rss.xml
+https://www.hdblog.it/feed/
+https://lifehacker.com/rss
+https://dev.to/rss
+http://feeds.feedburner.com/core77/blog
+https://theonion.com/feed/
+https://fedoramagazine.org/feed/
+https://www.phoronix.com/rss.php
+https://simonwillison.net/atom/everything/
+https://www.dataengineeringweekly.com/feed
+https://www.schneier.com/feed/atom/
+https://words.filippo.io/rss/
+http://antirez.com/rss
+https://www.jeffgeerling.com/blog.xml
+https://lcamtuf.substack.com/feed
+https://hackaday.com/blog/feed/
+https://www.theguardian.com/uk/rss

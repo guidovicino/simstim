@@ -1,0 +1,22 @@
+# spike: the sources of spike.news, minus Reddit, which no longer offers
+# public feeds. The same list as the built-in defaults.
+https://feeds.bbci.co.uk/news/rss.xml?edition=uk
+https://news.ycombinator.com/rss
+https://lobste.rs/rss
+http://rss.slashdot.org/slashdot/slashdotmain
+https://www.theregister.co.uk/headlines.atom
+https://theonion.com/feed/
+https://www.wired.com/feed/rss
+http://feeds.feedburner.com/core77/blog
+http://feeds.macrumors.com/macrumors-all
+http://feeds.arstechnica.com/arstechnica/index
+https://boingboing.net/feed
+https://www.engadget.com/rss.xml
+https://www.theguardian.com/uk/rss
+https://thenextweb.com/feed
+https://lifehacker.com/rss
+https://rss.nytimes.com/services/xml/rss/nyt/World.xml
+http://www.theverge.com/rss/index.xml
+https://dev.to/rss
+https://www.aljazeera.com/xml/rss/all.xml
+https://www.smashingmagazine.com/feed
