@@ -68,12 +68,17 @@ main { padding: calc(var(--h-header) + 1.25rem) var(--p-x) 1.25rem; }
 }
 
 .home {
+  display: flex;
   padding: 0;
   border: 0;
   background: none;
-  font-weight: bold;
+  color: var(--fg-bright);
   cursor: pointer;
 }
+.home:hover, .home:focus-visible { color: var(--accent); }
+/* The mark draws in the text colour; its electrodes take the accent. */
+.logo { display: block; height: 1.5rem; width: auto; }
+footer .logo { height: 1rem; }
 
 .settings { display: flex; align-items: center; gap: 0.5rem; }
 @media (min-width: 768px) { .settings { gap: 1rem; } }
@@ -308,7 +313,7 @@ input:hover, select:hover { background: var(--bg-lighter); }
 
 footer {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 1rem;
   margin-top: 2rem;
   padding: 2rem 1rem;
