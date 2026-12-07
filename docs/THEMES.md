@@ -12,7 +12,8 @@ directories. The name (file or directory name) is the theme's identifier:
 lowercase letters, digits and dashes, such as `my-dusk`. A theme of yours
 with the same name as a built-in one replaces it. Each visitor picks one
 dark and one light theme in edit mode; `[defaults]` in `config.toml` sets
-what new visitors get.
+what new visitors get. To try a theme without changing your saved choice,
+add `?theme=<name>` to the address, such as `?theme=my-dusk`.
 
 A theme that fails to load is reported in the log and left out; the server
 keeps running.
