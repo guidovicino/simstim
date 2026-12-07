@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>simstim</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <h1>simstim</h1>
+  </header>
+  <main id="main">
+    {{- range .Sections}}
+    <section>
+      <h2>{{if .Site}}<a href="{{.Site}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}</h2>
+      {{- if .Items}}
+      <ol>
+        {{- range .Visible}}
+        <li><a href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a></li>
+        {{- end}}
+      </ol>
+      {{- if .More}}
+      <details>
+        <summary>Show more</summary>
+        <ol start="{{.MoreStart}}">
+          {{- range .More}}
+          <li><a href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a></li>
+          {{- end}}
+        </ol>
+      </details>
+      {{- end}}
+      {{- else if .Err}}
+      <p class="status">Unavailable ({{.Err}}).</p>
+      {{- else}}
+      <p class="status">Loading…</p>
+      {{- end}}
+    </section>
+    {{- end}}
+  </main>
+  <footer>
+    <p>Inspired by <a href="https://spike.news">spike.news</a>.</p>
+  </footer>
+</body>
+</html>

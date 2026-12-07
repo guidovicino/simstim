@@ -1,0 +1,8 @@
+# Local working notes, not part of the project.
+/PLAN.md
+
+# Build output.
+/simstim
+
+# Local configuration.
+/config.toml
