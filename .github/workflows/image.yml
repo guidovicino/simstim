@@ -1,5 +1,6 @@
 # Test every push and pull request; publish the image to GHCR from main
 # (tag "main") and from version tags (tags "1.2.3", "1.2" and "latest").
+# A version tag also gets a GitHub release with Linux binaries.
 name: image
 
 on:
@@ -64,3 +65,39 @@ jobs:
           build-args: VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  release:
+    needs: test
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: build
+        # One archive per architecture, simstim_1.2.3_linux_amd64.tar.gz,
+        # with the same build flags as the image, plus a checksum file.
+        run: |
+          v="$GITHUB_REF_NAME"
+          mkdir dist
+          for arch in amd64 arm64; do
+            name="simstim_${v#v}_linux_$arch"
+            mkdir "dist/$name"
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath \
+              -ldflags="-s -w -X main.version=$v" -o "dist/$name/simstim" ./cmd/simstim
+            cp LICENSE README.md "dist/$name/"
+            tar -C dist --owner=0 --group=0 -czf "dist/$name.tar.gz" "$name"
+          done
+          (cd dist && sha256sum *.tar.gz > checksums.txt)
+      - name: publish
+        # Create the release unless it exists, then (re)attach the files,
+        # so a re-run of the job is harmless.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          gh release upload "$GITHUB_REF_NAME" --clobber dist/*.tar.gz dist/checksums.txt

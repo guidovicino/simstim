@@ -20,6 +20,10 @@ It works under a sub-path too, since every link it emits is relative.
 [`docs/DEPLOY.md`](docs/DEPLOY.md) has the details, with Caddy and nginx
 examples.
 
+Without containers, every
+[release](https://github.com/guidovicino/simstim/releases) has static Linux
+binaries for amd64 and arm64, with a `checksums.txt` to verify them.
+
 From source:
 
 ```sh
