@@ -15,6 +15,7 @@ holder where the licence requires it, in its first lines.
 | Everforest Dark, Light | sainnhe | MIT | https://github.com/sainnhe/everforest |
 | Solarized Dark, Light | Ethan Schoonover | MIT | https://github.com/altercation/solarized |
 | Flexoki Dark, Light | Steph Ango | MIT | https://github.com/kepano/flexoki |
+| Aura | Dalton Menezes | MIT | https://github.com/daltonmenezes/aura-theme |
 
 Community themes, MIT:
 

@@ -12,8 +12,8 @@ import (
 
 func TestBuiltinThemes(t *testing.T) {
 	set := Load(themes.FS, "")
-	if n := len(set.List("dark")) + len(set.List("light")); n != 54 {
-		t.Errorf("%d built-in themes loaded, want 54 (see the log for skipped ones)", n)
+	if n := len(set.List("dark")) + len(set.List("light")); n != 55 {
+		t.Errorf("%d built-in themes loaded, want 55 (see the log for skipped ones)", n)
 	}
 	for _, name := range []string{"tokyo-night", "catppuccin-latte"} {
 		if _, ok := set.Get(name); !ok {

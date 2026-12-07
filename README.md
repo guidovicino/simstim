@@ -65,7 +65,7 @@ browser; there are no accounts.
 
 Visitors also choose their own look there: a dark and a light colour theme,
 whether to follow the device's light or dark setting, the font, the text size
-and a left-handed layout. simstim ships 54 themes (see
+and a left-handed layout. simstim ships 55 themes (see
 [`themes/CREDITS.md`](themes/CREDITS.md)); [`docs/THEMES.md`](docs/THEMES.md)
 explains how to write your own.
 
