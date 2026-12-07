@@ -39,6 +39,19 @@ Settings worth a look for a self-hosted instance:
 - `feed_search = true` turns on search by name in edit mode. It relies on an
   undocumented Feedly endpoint; see the README.
 
+To make one of the [`packs/`](../packs/) the default sources, turn it into
+the `feeds` list of a `config.toml` (here `italian`):
+
+```sh
+{ echo '[defaults]'; echo 'feeds = ['
+  curl -fsSL https://raw.githubusercontent.com/guidovicino/simstim/main/packs/italian.txt \
+    | grep -v '^#' | grep . | sed 's/.*/  "&",/'
+  echo ']'; } > config.toml
+```
+
+Visitors who already changed their list keep it, since it lives in their
+browser; "Reset to defaults" in the settings brings them the new one.
+
 ### Health
 
 `GET /healthz` answers `ok`. The image's own health check runs
