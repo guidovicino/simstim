@@ -67,3 +67,5 @@ docs/               user documentation (THEMES.md)
 - Config keys change: update `internal/config/default.toml` (it doubles as the
   documented example) and the README.
 - Theme format changes: update `docs/THEMES.md`.
+- Keyboard shortcuts change: update `SHORTCUTS` in `internal/web/static/app.js`,
+  the help dialog and the Vimium note in `index.html`, and the README.

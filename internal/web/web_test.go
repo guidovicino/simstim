@@ -311,6 +311,7 @@ func TestPrefs(t *testing.T) {
 		`<link rel="stylesheet" id="theme-dark" href="` + dark.Href + `" media="(prefers-color-scheme: dark)">`,
 		`<meta name="theme-color" id="theme-color-dark" content="#1a1b26" media="(prefers-color-scheme: dark)">`,
 		`<option value="tokyo-night" data-href="` + dark.Href + `" data-bg="#1a1b26" selected>Tokyo Night</option>`,
+		`data-pref="shortcuts" role="switch" aria-checked="true"`,
 		`@font-face{font-family:"Inter";font-weight:400;`,
 		`:root[data-font=jetbrains-mono]{--font:"JetBrains Mono", ui-monospace, monospace}`,
 	} {
@@ -321,12 +322,13 @@ func TestPrefs(t *testing.T) {
 
 	nord, _ := testThemes.Get("nord")
 	_, body = get(t, h, "/", &http.Cookie{Name: "prefs", Value: url.PathEscape(
-		`{"theme_dark":"nord","theme_light":"tokyo-night","mode":"dark","font":"inter","size":"large","sinister":true}`)})
+		`{"theme_dark":"nord","theme_light":"tokyo-night","mode":"dark","font":"inter","size":"large","sinister":true,"no_shortcuts":true}`)})
 	for _, want := range []string{
 		`<html lang="en" data-font="inter" data-size="large" data-sinister>`,
 		`href="` + nord.Href + `" media="all"`,
 		`id="theme-light" href="` + mustTheme(t, "catppuccin-latte").Href + `" media="not all"`, // a dark theme is no light theme
 		`aria-checked="true" aria-label="Right handed mode"`,
+		`data-pref="shortcuts" role="switch" aria-checked="false"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page with prefs lacks %q", want)

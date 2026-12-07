@@ -140,7 +140,14 @@
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 9V3.5a1 1 0 0 1 2 0V8M7 7.5v-5a1 1 0 0 1 2 0v5M9 7.5V3.5a1 1 0 0 1 2 0V9M11 8.5V5.5a1 1 0 0 1 2 0V10c0 2.5-2 4.5-4.5 4.5S4 13 3 11.5L1.8 9.6a1 1 0 0 1 1.6-1.2L5 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
+          <div class="pref-switch">
+            <span>Keyboard shortcuts (press ?)</span>
+            <button type="button" class="round" data-pref="shortcuts" role="switch" aria-checked="{{not .Prefs.NoShortcuts}}" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="4" width="13" height="8" rx="1"/><path d="M4 6.5h0M6.67 6.5h0M9.33 6.5h0M12 6.5h0M5 9.5h6"/></g></svg>
+            </button>
+          </div>
         </div>
+        <p class="pref-note">Using <a href="https://vimium.github.io/" rel="noopener">Vimium</a> or a similar extension? Let these keys through on this site, in Vimium under "Excluded URLs and keys": <code class="copy">jkhlocmr?gG</code></p>
       </section>
 
       <section class="edit-section">
@@ -197,6 +204,22 @@
   <template id="row-template">{{template "row" .Blank}}</template>
   <template id="default-rows">{{range .Defaults}}{{template "row" .}}{{end}}</template>
   <template id="no-feeds-template">{{template "no-feeds"}}</template>
+  <dialog id="shortcuts" class="shortcuts" closedby="any" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+    <dl>
+      <dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>Next / previous headline</dd>
+      <dt><kbd>gg</kbd> / <kbd>G</kbd></dt><dd>First / last headline</dd>
+      <dt><kbd>h</kbd> / <kbd>l</kbd></dt><dd>Previous / next source</dd>
+      <dt><kbd>o</kbd> or <kbd>Enter</kbd></dt><dd>Open the headline</dd>
+      <dt><kbd>c</kbd></dt><dd>Open the comments</dd>
+      <dt><kbd>m</kbd></dt><dd>Show more / less of the source</dd>
+      <dt><kbd>r</kbd></dt><dd>Refresh the headlines</dd>
+      <dt><kbd>?</kbd></dt><dd>Show this help</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close this help, leave the settings or clear the selection</dd>
+    </dl>
+    <p>Switch them off in the settings menu.</p>
+    <form method="dialog"><button class="text">Close</button></form>
+  </dialog>
   <aside class="toasts" aria-live="polite"></aside>
   <div class="spinner" hidden aria-hidden="true"></div>
 </body>

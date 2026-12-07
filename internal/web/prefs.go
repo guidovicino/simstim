@@ -14,14 +14,15 @@ import (
 // static/app.js writes it.
 const prefsCookie = "prefs"
 
-// Prefs is how the visitor wants the page to look.
+// Prefs is how the visitor wants the page to look and behave.
 type Prefs struct {
-	ThemeDark  string `json:"theme_dark"`
-	ThemeLight string `json:"theme_light"`
-	Mode       string `json:"mode"`
-	Font       string `json:"font"`
-	Size       string `json:"size"`
-	Sinister   bool   `json:"sinister"` // left-handed: controls on the left
+	ThemeDark   string `json:"theme_dark"`
+	ThemeLight  string `json:"theme_light"`
+	Mode        string `json:"mode"`
+	Font        string `json:"font"`
+	Size        string `json:"size"`
+	Sinister    bool   `json:"sinister"`     // left-handed: controls on the left
+	NoShortcuts bool   `json:"no_shortcuts"` // keyboard shortcuts switched off
 }
 
 // readPrefs returns the visitor's preferences. Anything missing, unknown or

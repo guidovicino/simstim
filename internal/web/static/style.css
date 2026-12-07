@@ -162,7 +162,13 @@ section.feed.expanded { grid-row: span 2; max-height: none; }
   transition: background-color 0.3s;
 }
 .item + .item { border-top: 1px dotted var(--rule); }
-.item:hover { background: var(--bg-lighter); }
+.item:hover, .item:focus-within { background: var(--bg-lighter); }
+/* Below 992px the source title sticks under the header: keep a selected
+   headline clear of both. */
+@media (max-width: 991.98px) {
+  .item { scroll-margin-top: calc(var(--h-header) + 3rem); }
+  section.feed { scroll-margin-top: var(--h-header); }
+}
 .headline:visited { color: var(--muted); }
 
 /* Left-handed mode puts the comments button before the headline. */
@@ -208,6 +214,17 @@ section.feed.expanded { grid-row: span 2; max-height: none; }
 .prefs { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem 1rem; }
 .prefs label, .pref-switch { display: grid; gap: 0.25rem; font-size: 0.875rem; color: var(--muted); }
 .pref-switch { grid-template-columns: 1fr auto; align-items: center; }
+.pref-note { margin: 1rem 0 0; color: var(--muted); font-size: 0.875rem; }
+.pref-note a { text-decoration: underline; }
+/* One click selects the whole value, ready to copy. */
+.copy {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  background: var(--bg-lighter);
+  color: var(--fg);
+  user-select: all;
+}
 
 .edit-form {
   display: grid;
@@ -289,6 +306,29 @@ input:hover, select:hover { background: var(--bg-lighter); }
   animation: spin 0.5s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Keyboard shortcuts help. */
+.shortcuts {
+  width: min(92vw, 26rem);
+  padding: 1.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.375rem;
+  background: var(--bg);
+  color: var(--fg);
+}
+.shortcuts::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.shortcuts h2 { margin: 0 0 1rem; font-size: 1.125rem; color: var(--fg-bright); }
+.shortcuts dl { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; margin: 0; }
+.shortcuts dt { white-space: nowrap; }
+.shortcuts dd { margin: 0; }
+.shortcuts p { color: var(--muted); font-size: 0.875rem; }
+kbd {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  background: var(--bg-lighter);
+  font: 0.875em ui-monospace, monospace;
+}
 
 /* Error page. */
 .error {

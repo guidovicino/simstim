@@ -108,10 +108,19 @@ async function refreshFeeds() {
     const fresh = new DOMParser().parseFromString(await res.text(), "text/html").getElementById("feeds");
     if (!fresh) throw new Error("no feeds in the page");
     const grid = document.getElementById("feeds");
+    const selected = currentHeadline();
+    const selectedFeed = selected?.closest("section.feed").dataset.feed;
     grid.replaceChildren(...fresh.childNodes);
     grid.querySelectorAll("img.icon").forEach(watchIcon);
     applyLinkTargets();
     renderedList = listURLs(); // the grid now shows the saved list
+    // The selection stays on the same headline or, if it has gone, on the
+    // first headline of the same source.
+    if (selected) {
+      const again = grid.querySelector(`a.headline[href="${CSS.escape(selected.getAttribute("href"))}"]`) ||
+        grid.querySelector(`section.feed[data-feed="${CSS.escape(selectedFeed)}"] a.headline`);
+      again?.focus({ preventScroll: true });
+    }
   } catch (err) {
     console.error("refreshFeeds", err);
     notify("danger", "Could not load feeds");
@@ -121,12 +130,113 @@ async function refreshFeeds() {
   }
 }
 
-// The "r" key refreshes, unless a modifier is held or the visitor is typing.
+// ---- Keyboard shortcuts -----------------------------------------------------
+
+// The selected headline is simply the focused one, so Enter, Tab and the
+// browser's focus ring work as usual.
+
+function visibleHeadlines(scope) {
+  return [...scope.querySelectorAll("a.headline")].filter((a) => a.checkVisibility());
+}
+
+function currentHeadline() {
+  return document.activeElement?.closest("#feeds .item")?.querySelector("a.headline") || null;
+}
+
+function selectHeadline(a) {
+  if (!a) return;
+  a.focus({ preventScroll: true });
+  a.scrollIntoView({ block: "nearest" });
+}
+
+// moveHeadline goes to the next (+1) or previous (-1) headline on the page.
+function moveHeadline(step) {
+  const list = visibleHeadlines(document.getElementById("feeds"));
+  const i = list.indexOf(currentHeadline());
+  selectHeadline(i < 0 ? list[0] : list[Math.min(Math.max(i + step, 0), list.length - 1)]);
+}
+
+// edgeHeadline goes to the first or the last headline on the page; going to
+// the first also takes the page back to the top, as gg does in vim.
+function edgeHeadline(last) {
+  const list = visibleHeadlines(document.getElementById("feeds"));
+  selectHeadline(last ? list.at(-1) : list[0]);
+  if (!last) window.scrollTo({ top: 0 });
+}
+
+// moveSection goes to the first headline of the next (+1) or previous (-1)
+// source, with the source's title in view.
+function moveSection(step) {
+  const sections = [...document.querySelectorAll("#feeds section.feed")].filter((s) => visibleHeadlines(s).length);
+  const i = sections.indexOf(currentHeadline()?.closest("section.feed"));
+  const target = i < 0 ? sections[0] : sections[i + step];
+  if (!target) return;
+  selectHeadline(visibleHeadlines(target)[0]);
+  target.scrollIntoView({ block: "start" });
+}
+
+// toggleMore opens or closes the selected source; a headline that closing
+// hides hands the selection to the last one still shown.
+function toggleMore() {
+  const current = currentHeadline();
+  const section = current?.closest("section.feed");
+  section?.querySelector("button.more")?.click();
+  if (current && !current.checkVisibility()) selectHeadline(visibleHeadlines(section).at(-1));
+}
+
+function shortcutsOn() {
+  return document.querySelector("button[data-pref=shortcuts]")?.getAttribute("aria-checked") === "true";
+}
+
+function toggleShortcuts(button) {
+  const on = button.getAttribute("aria-checked") !== "true";
+  button.setAttribute("aria-checked", on);
+  savePref("no_shortcuts", !on);
+}
+
+// "gg" is two presses of g within this many milliseconds.
+const SEQUENCE_WAIT = 1000;
+let gPressed = 0;
+
+const SHORTCUTS = {
+  g: () => {
+    if (Date.now() - gPressed < SEQUENCE_WAIT) {
+      gPressed = 0;
+      edgeHeadline(false);
+    } else {
+      gPressed = Date.now();
+    }
+  },
+  G: () => edgeHeadline(true),
+  j: () => moveHeadline(1),
+  k: () => moveHeadline(-1),
+  l: () => moveSection(1),
+  h: () => moveSection(-1),
+  o: () => currentHeadline()?.click(),
+  c: () => currentHeadline()?.closest(".item").querySelector("a.comments")?.click(),
+  m: toggleMore,
+  r: refreshFeeds,
+  "?": () => document.getElementById("shortcuts").showModal(),
+  Escape: () => {
+    if (document.getElementById("edit-toggle").getAttribute("aria-pressed") === "true") setEditing(false);
+    else currentHeadline()?.blur();
+  },
+};
+
+// Shortcuts are single keys: they stay quiet while a modifier is held, while
+// the visitor types, while the help is open and when switched off.
 document.addEventListener("keydown", (event) => {
-  if ((event.key !== "r" && event.key !== "R") || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || !shortcutsOn()) return;
+  if (document.getElementById("shortcuts").open) return;
   const t = event.target;
   if (t?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t?.tagName)) return;
-  refreshFeeds();
+  // G is its own key; any other letter counts the same in either case.
+  const key = event.key === "G" || event.key.length > 1 ? event.key : event.key.toLowerCase();
+  if (key !== "g") gPressed = 0;
+  const action = SHORTCUTS[key];
+  if (!action) return;
+  event.preventDefault();
+  action();
 });
 
 // ---- Preferences ----------------------------------------------------------
@@ -411,6 +521,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
   document.querySelector("button[data-pref=sinister]").addEventListener("click", (e) => toggleSinister(e.currentTarget));
+  document.querySelector("button[data-pref=shortcuts]").addEventListener("click", (e) => toggleShortcuts(e.currentTarget));
 
   document.getElementById("export").addEventListener("click", exportFeeds);
   const file = document.getElementById("import-file");

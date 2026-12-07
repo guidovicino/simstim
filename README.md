@@ -72,6 +72,16 @@ explains how to write your own.
 Press **r** or the refresh button to reload the headlines without leaving the
 page. On phones simstim can be installed as an app from the browser's menu.
 
+Single-key shortcuts move through the page: **j**/**k** for the next and
+previous headline, **gg**/**G** for the first and last, **h**/**l** for the
+previous and next source, **o** or **Enter** to open, **c** for the comments,
+**m** for Show More, **?** for the full list. They can be switched off in the
+settings. With a browser extension that also takes single keys, such as
+[Vimium](https://vimium.github.io/), let those keys through on simstim: in
+Vimium, add the simstim address under "Excluded URLs and keys" with
+`jkhlocmr?gG` as the keys, and the rest of Vimium keeps working, except its
+own commands starting with g.
+
 Feed search is off by default. When on, it queries Feedly's public feed
 search, the same one spike.news uses. That endpoint is undocumented and used
 without a token, so Feedly may change or block it at any time, and its terms
