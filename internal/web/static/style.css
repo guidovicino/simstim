@@ -77,8 +77,8 @@ main { padding: calc(var(--h-header) + 1.25rem) var(--p-x) 1.25rem; }
 }
 .home:hover, .home:focus-visible { color: var(--accent); }
 /* The mark draws in the text colour; its electrodes take the accent. */
-.logo { display: block; height: 1.5rem; width: auto; }
-footer .logo { height: 1rem; }
+.logo { display: block; height: 2rem; width: auto; }
+footer .logo { height: 1.25rem; }
 
 .settings { display: flex; align-items: center; gap: 0.5rem; }
 @media (min-width: 768px) { .settings { gap: 1rem; } }
