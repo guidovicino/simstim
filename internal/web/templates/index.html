@@ -1,3 +1,13 @@
+{{- define "row"}}
+<li class="edit-row" data-url="{{.URL}}">
+  <img class="icon" src="{{.Icon}}" alt="" width="16" height="16">
+  <span class="edit-title">{{.Title}}</span>
+  <button type="button" class="round remove" aria-label="Confirm remove this feed" title="Remove">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  </button>
+</li>
+{{- end}}
+{{- define "no-feeds"}}<div class="empty"><h2>No feeds yet - add some from the settings menu</h2></div>{{end -}}
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,14 +15,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>simstim</title>
   <link rel="stylesheet" href="static/style.css">
+  <script src="static/vendor/Sortable.min.js" defer></script>
   <script src="static/app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header>
-    <h1>simstim</h1>
+  <header class="top">
+    <h1><button type="button" class="home" data-leave-edit>simstim</button></h1>
+    <aside class="settings">
+      <button type="button" class="round" id="edit-toggle" aria-label="Edit feeds" aria-pressed="false" title="Edit feeds">
+        <svg class="when-off" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <svg class="when-on" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </aside>
   </header>
   <main id="main">
+    <div id="feeds">
     {{- range .Sections}}
     <section class="feed{{if .Expanded}} expanded{{end}}" data-feed="{{.URL}}">
       <h2>
@@ -39,17 +57,65 @@
       {{- end}}
     </section>
     {{- else}}
-    <div class="empty">
-      {{- if .Listed}}
-      <h2>Fetching your feeds - check back in a minute</h2>
-      {{- else}}
-      <h2>No feeds yet - add some from the settings menu</h2>
-      {{- end}}
-    </div>
+    {{- if .Listed}}
+    <div class="empty"><h2>Fetching your feeds - check back in a minute</h2></div>
+    {{- else}}
+    {{template "no-feeds"}}
     {{- end}}
+    {{- end}}
+    </div>
+
+    <div id="edit" class="edit" hidden>
+      <header class="edit-header"><h1>Add feeds</h1></header>
+      <form id="add-form" class="edit-form">
+        <label for="add_feed_url">Add feed</label>
+        <input id="add_feed_url" name="url" type="url" required placeholder="Add feed by URL e.g https://web.dev/feed.xml">
+        <button type="submit" class="round" aria-label="Add feed" title="Add feed" disabled>
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      {{- if .Search}}
+      <form id="search-form" class="edit-form">
+        <label for="search_feed_term">Search feeds</label>
+        <input id="search_feed_term" name="q" type="text" required placeholder="Search e.g. 'nytimes'">
+        <button type="submit" class="round" aria-label="Search for feed" title="Search for feed" disabled>
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      <div id="search-results" class="results"></div>
+      {{- end}}
+
+      <header class="edit-header">
+        <h2>Drag to reorder</h2>
+        <button type="button" id="reset" class="text">Reset to default feeds</button>
+      </header>
+      <ol id="edit-list" class="edit-list">
+        {{- range .Rows}}{{template "row" .}}{{end}}
+      </ol>
+
+      <section class="edit-section">
+        <header class="edit-header"><h2>Export/Import feeds</h2></header>
+        <div class="settings">
+          <button type="button" id="export" class="round" aria-label="Export feeds" title="Export feeds">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 10v4h10v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" id="import" class="round" aria-label="Import feeds" title="Import feeds">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 10v4h10v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <input id="import-file" type="file" accept=".txt,text/plain" hidden>
+        </div>
+      </section>
+    </div>
   </main>
   <footer>
+    <button type="button" class="home" data-leave-edit>simstim</button>
     <p>Inspired by <a href="https://spike.news">spike.news</a>.</p>
   </footer>
+
+  <template id="row-template">{{template "row" .Blank}}</template>
+  <template id="default-rows">{{range .Defaults}}{{template "row" .}}{{end}}</template>
+  <template id="no-feeds-template">{{template "no-feeds"}}</template>
+  <aside class="toasts" aria-live="polite"></aside>
+  <div class="spinner" hidden aria-hidden="true"></div>
 </body>
 </html>

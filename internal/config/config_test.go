@@ -22,7 +22,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Refresh != time.Minute || c.MaxFeeds != 1000 || c.AllowPrivateNetworks {
+	if c.Refresh != time.Minute || c.MaxFeeds != 1000 || c.AllowPrivateNetworks || c.FeedSearch {
 		t.Errorf("got %+v", c)
 	}
 	if n := len(c.Defaults.Feeds); n != 20 {

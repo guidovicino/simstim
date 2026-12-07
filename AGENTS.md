@@ -41,6 +41,8 @@ internal/web/       HTTP handlers, HTML templates, static assets (embedded)
   standard library.
 - Pages are rendered on the server. Client-side JavaScript is plain, with no
   framework and no build step; prefer native HTML and CSS where they suffice.
+  The one client library is SortableJS, vendored with its licence in
+  `internal/web/static/vendor/`.
 - No database. State lives in memory and is rebuilt on start.
 - Every internal URL is relative, so simstim works behind any reverse proxy
   and under a sub-path. Never emit absolute internal links.

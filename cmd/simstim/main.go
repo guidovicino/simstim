@@ -41,9 +41,14 @@ func run(listen, configPath string) error {
 	registry := feeds.NewRegistry(source, cfg.Defaults.Feeds, cfg.MaxFeeds)
 	go registry.Run(ctx, cfg.Refresh)
 
+	var search web.Searcher
+	if cfg.FeedSearch {
+		search = feeds.Feedly{Client: source.Client}
+	}
+
 	srv := &http.Server{
 		Addr:              listen,
-		Handler:           web.New(registry, cfg.Defaults.Feeds),
+		Handler:           web.New(registry, search, cfg.Defaults.Feeds),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	go func() {
@@ -54,7 +59,7 @@ func run(listen, configPath string) error {
 	}()
 
 	slog.Info("simstim listening", "addr", listen, "default_feeds", len(cfg.Defaults.Feeds),
-		"refresh", cfg.Refresh, "allow_private_networks", cfg.AllowPrivateNetworks)
+		"refresh", cfg.Refresh, "allow_private_networks", cfg.AllowPrivateNetworks, "feed_search", cfg.FeedSearch)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

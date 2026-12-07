@@ -1,8 +1,17 @@
 // simstim client script: small enhancements on top of the server-rendered
-// page. Plain JavaScript, no build step.
+// page. Plain JavaScript, no build step. Behaviour and messages follow
+// spike.news.
 "use strict";
 
-// Cookies hold URI-encoded JSON, kept for 400 days like spike.news.
+// Cookies hold URI-encoded JSON, kept for 400 days.
+const COOKIE_MAX_AGE = 34560000;
+// The feeds cookie is capped, encoded, at this many characters.
+const FEEDS_COOKIE_LIMIT = 3800;
+// An import keeps at most this many feeds and checks this many at a time.
+const IMPORT_MAX = 100;
+const IMPORT_BATCH = 5;
+const EXPORT_FILE = "simstim.feeds.txt";
+
 function readCookie(name) {
   const prefix = name + "=";
   for (const part of document.cookie.split("; ")) {
@@ -17,9 +26,41 @@ function readCookie(name) {
   return null;
 }
 
+function encodeCookie(value) {
+  return encodeURIComponent(JSON.stringify(value));
+}
+
 function writeCookie(name, value) {
   const secure = location.protocol === "https:" ? "; secure" : "";
-  document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))}; max-age=34560000; samesite=lax${secure}`;
+  document.cookie = `${name}=${encodeCookie(value)}; max-age=${COOKIE_MAX_AGE}; samesite=lax${secure}`;
+}
+
+// Toasts: a message that goes away after five seconds, or when clicked.
+function notify(type, message) {
+  const toast = document.createElement("button");
+  toast.type = "button";
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  toast.addEventListener("click", () => toast.remove());
+  document.querySelector(".toasts").append(toast);
+  setTimeout(() => toast.remove(), 5000);
+}
+
+// The spinner shows while any request is in flight.
+let busy = 0;
+function spinner(on) {
+  busy += on ? 1 : -1;
+  document.querySelector(".spinner").hidden = busy === 0;
+}
+
+// A feed whose favicon fails to load shows the simstim logo instead.
+function watchIcon(img) {
+  const fallback = () => { img.src = "static/logo.svg"; };
+  if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) {
+    fallback();
+  } else {
+    img.addEventListener("error", fallback, { once: true });
+  }
 }
 
 // Show More / Show Less, remembered per feed in the "expanded" cookie.
@@ -38,14 +79,244 @@ document.addEventListener("click", (event) => {
   writeCookie("expanded", list);
 });
 
-// A feed whose favicon fails to load shows the simstim logo instead.
-document.addEventListener("DOMContentLoaded", () => {
-  for (const img of document.querySelectorAll("img.icon")) {
-    const fallback = () => { img.src = "static/logo.svg"; };
-    if (img.complete && img.naturalWidth === 0) {
-      fallback();
-    } else {
-      img.addEventListener("error", fallback, { once: true });
+// ---- Edit mode -----------------------------------------------------------
+
+const editList = document.getElementById("edit-list");
+// The list as the page was rendered; leaving edit mode reloads the page only
+// when the saved list differs from it.
+let renderedList = [];
+
+function listURLs() {
+  return [...editList.querySelectorAll(".edit-row")].map((row) => row.dataset.url);
+}
+
+// saveFeeds stores the edit list in the feeds cookie. Feeds beyond what
+// the cookie can hold are dropped from the end, with a toast.
+function saveFeeds() {
+  const urls = listURLs();
+  const fits = (list) => encodeCookie(list).length <= FEEDS_COOKIE_LIMIT;
+  let kept = urls;
+  while (kept.length && !fits(kept)) kept = kept.slice(0, -1);
+  writeCookie("feeds", kept);
+  if (kept.length < urls.length) {
+    notify("danger", `Too many feeds to save - only the first ${kept.length} were kept`);
+  }
+}
+
+function makeRow(feed) {
+  const row = document.getElementById("row-template").content.firstElementChild.cloneNode(true);
+  row.dataset.url = feed.url;
+  row.querySelector(".edit-title").textContent = feed.title || feed.url;
+  const img = row.querySelector("img");
+  img.src = feed.icon;
+  watchIcon(img);
+  return row;
+}
+
+function setRows(rows) {
+  editList.replaceChildren(...rows);
+  saveFeeds();
+}
+
+// checkFeed asks the server to validate and register a feed.
+async function checkFeed(url) {
+  const res = await fetch("api/feeds?url=" + encodeURIComponent(url), { method: "POST" });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  return body;
+}
+
+// addFeed puts a feed at the top of the list; a feed already in the list
+// moves to the top.
+async function addFeed(url) {
+  spinner(true);
+  try {
+    const feed = await checkFeed(url);
+    editList.querySelector(`[data-url="${CSS.escape(feed.url)}"]`)?.remove();
+    editList.prepend(makeRow(feed));
+    saveFeeds();
+    return true;
+  } catch (err) {
+    console.error("addFeed", err);
+    notify("danger", "Bad RSS feed");
+    return false;
+  } finally {
+    spinner(false);
+  }
+}
+
+function setEditing(on) {
+  const toggle = document.getElementById("edit-toggle");
+  if (on === (toggle.getAttribute("aria-pressed") === "true")) return;
+  toggle.setAttribute("aria-pressed", on);
+  document.getElementById("edit").hidden = !on;
+  const grid = document.getElementById("feeds");
+  grid.hidden = on;
+  if (on) return;
+
+  const saved = listURLs();
+  if (saved.length === 0) {
+    // As on spike.news, an emptied list shows "No feeds yet" until reload.
+    grid.replaceChildren(document.getElementById("no-feeds-template").content.cloneNode(true));
+  } else if (saved.join("\n") !== renderedList.join("\n")) {
+    location.reload();
+  }
+}
+
+function parseImport(text) {
+  const valid = (u) => {
+    try {
+      return ["http:", "https:"].includes(new URL(u).protocol);
+    } catch {
+      return false;
     }
+  };
+  const urls = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).filter(valid);
+  return [...new Set(urls)].slice(0, IMPORT_MAX);
+}
+
+async function importFeeds(file) {
+  spinner(true);
+  try {
+    const urls = parseImport(await file.text());
+    if (!urls.length) {
+      notify("danger", "No feed urls found in that file");
+      return;
+    }
+    const results = [];
+    for (let i = 0; i < urls.length; i += IMPORT_BATCH) {
+      results.push(...await Promise.allSettled(urls.slice(i, i + IMPORT_BATCH).map(checkFeed)));
+    }
+    const rows = [];
+    const failed = [];
+    results.forEach((r, i) => {
+      if (r.status === "fulfilled") rows.push(makeRow(r.value));
+      else failed.push(urls[i]);
+    });
+    if (failed.length) console.error("importFeeds could not add", failed);
+    if (!rows.length) {
+      notify("danger", "None of those feeds could be read");
+      return;
+    }
+    setRows(rows);
+    notify("success", `Imported ${rows.length} feeds`);
+    if (failed.length) {
+      const hosts = failed.map((u) => new URL(u).hostname);
+      const more = hosts.length - 3;
+      notify("danger", `Could not add ${hosts.slice(0, 3).join(", ")}${more > 0 ? ` +${more} more` : ""}`);
+    }
+  } catch (err) {
+    console.error("importFeeds", err);
+    notify("danger", "Could not import that file");
+  } finally {
+    spinner(false);
+  }
+}
+
+function exportFeeds() {
+  const urls = listURLs();
+  if (!urls.length) {
+    notify("danger", "No feeds to export");
+    return;
+  }
+  const blob = new Blob([urls.join("\n") + "\n"], { type: "text/plain" });
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = EXPORT_FILE;
+  a.click();
+  URL.revokeObjectURL(href);
+}
+
+async function searchFeeds(query) {
+  const results = document.getElementById("search-results");
+  spinner(true);
+  try {
+    const res = await fetch("api/search?q=" + encodeURIComponent(query));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const found = await res.json();
+    results.replaceChildren(...found.map((f) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "result";
+      const title = document.createElement("span");
+      title.className = "result-title";
+      title.textContent = f.title;
+      const desc = document.createElement("span");
+      desc.className = "result-desc";
+      desc.textContent = f.description;
+      button.append(title, desc);
+      button.addEventListener("click", () => addFeed(f.url));
+      return button;
+    }));
+  } catch (err) {
+    console.error("searchFeeds", err);
+    results.replaceChildren();
+    notify("danger", "Feed search failed");
+  } finally {
+    spinner(false);
+  }
+}
+
+// A form's submit button is enabled only while its input has a value.
+function wireForm(form, onSubmit) {
+  if (!form) return;
+  const input = form.querySelector("input");
+  const button = form.querySelector("button");
+  input.addEventListener("input", () => { button.disabled = !input.value; });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (await onSubmit(input.value) === true) {
+      input.value = "";
+      button.disabled = true;
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("img.icon").forEach(watchIcon);
+  renderedList = listURLs();
+
+  const toggle = document.getElementById("edit-toggle");
+  toggle.addEventListener("click", () => setEditing(toggle.getAttribute("aria-pressed") !== "true"));
+  document.querySelectorAll("[data-leave-edit]").forEach((b) => b.addEventListener("click", () => setEditing(false)));
+
+  wireForm(document.getElementById("add-form"), addFeed);
+  wireForm(document.getElementById("search-form"), searchFeeds);
+
+  editList.addEventListener("click", (event) => {
+    const remove = event.target.closest(".remove");
+    if (!remove) return;
+    const url = remove.closest(".edit-row").dataset.url;
+    remove.closest(".edit-row").remove();
+    saveFeeds();
+    const expanded = readCookie("expanded");
+    if (Array.isArray(expanded) && expanded.includes(url)) {
+      writeCookie("expanded", expanded.filter((u) => u !== url));
+    }
+  });
+
+  document.getElementById("reset").addEventListener("click", () => {
+    const rows = document.getElementById("default-rows").content.cloneNode(true).children;
+    setRows([...rows]);
+    editList.querySelectorAll("img.icon").forEach(watchIcon);
+  });
+
+  document.getElementById("export").addEventListener("click", exportFeeds);
+  const file = document.getElementById("import-file");
+  document.getElementById("import").addEventListener("click", () => file.click());
+  file.addEventListener("change", async () => {
+    if (file.files[0]) await importFeeds(file.files[0]);
+    file.value = "";
+  });
+
+  if (window.Sortable) {
+    Sortable.create(editList, {
+      animation: 200,
+      delay: 200,
+      delayOnTouchOnly: true,
+      ghostClass: "ghost",
+      onEnd: saveFeeds,
+    });
   }
 });

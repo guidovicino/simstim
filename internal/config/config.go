@@ -24,6 +24,7 @@ type Config struct {
 	Refresh              time.Duration `toml:"refresh"`
 	MaxFeeds             int           `toml:"max_feeds"`
 	AllowPrivateNetworks bool          `toml:"allow_private_networks"`
+	FeedSearch           bool          `toml:"feed_search"`
 	Defaults             Defaults      `toml:"defaults"`
 }
 

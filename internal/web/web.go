@@ -9,6 +9,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"html/template"
 	"io/fs"
 	"log/slog"
@@ -41,11 +42,18 @@ var page = template.Must(template.ParseFS(assets, "templates/index.html"))
 // Registry is what the handlers need from the feed registry.
 type Registry interface {
 	Feeds(ctx context.Context, urls []string) []feeds.Feed
+	Add(ctx context.Context, url string) (feeds.Feed, error)
 }
 
-// New returns the HTTP handler. defaults is the list of feeds shown to every
-// visitor.
-func New(reg Registry, defaults []string) http.Handler {
+// Searcher finds feeds by name.
+type Searcher interface {
+	Search(ctx context.Context, query string) ([]feeds.SearchResult, error)
+}
+
+// New returns the HTTP handler. defaults is the list of feeds shown to a
+// visitor who has not chosen their own. search is nil when feed search is
+// off.
+func New(reg Registry, search Searcher, defaults []string) http.Handler {
 	static, err := fs.Sub(assets, "static")
 	if err != nil {
 		panic(err)
@@ -55,14 +63,61 @@ func New(reg Registry, defaults []string) http.Handler {
 		list := pageFeeds(r, reg, defaults)
 		data := struct {
 			Sections []section
-			Listed   bool // the visitor has feeds, even if none has items yet
+			Listed   bool  // the visitor has feeds, even if none has items yet
+			Rows     []row // the visitor's feeds, for edit mode
+			Defaults []row // the default feeds, for "Reset to default feeds"
+			Blank    row   // the pattern for rows the page adds itself
+			Search   bool
 			Visible  int
-		}{sections(list, cookieList(r, expandedCookie)), len(list) > 0, visibleItems}
+		}{
+			Sections: sections(list, cookieList(r, expandedCookie)),
+			Listed:   len(list) > 0,
+			Rows:     rows(list),
+			Defaults: rows(reg.Feeds(r.Context(), defaults)),
+			Search:   search != nil,
+			Visible:  visibleItems,
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := page.Execute(w, data); err != nil {
 			slog.Error("render page", "err", err)
 		}
 	})
+
+	// Edit mode validates a feed before adding it to the visitor's list.
+	mux.HandleFunc("POST /api/feeds", func(w http.ResponseWriter, r *http.Request) {
+		u := r.URL.Query().Get("url")
+		if !config.IsFeedURL(u) {
+			writeError(w, http.StatusBadRequest, "not an http(s) address")
+			return
+		}
+		f, err := reg.Add(r.Context(), u)
+		switch {
+		case errors.Is(err, feeds.ErrFull):
+			writeError(w, http.StatusServiceUnavailable, "this simstim tracks too many feeds already")
+		case err != nil:
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+		default:
+			writeJSON(w, http.StatusOK, toRow(f))
+		}
+	})
+
+	if search != nil {
+		mux.HandleFunc("GET /api/search", func(w http.ResponseWriter, r *http.Request) {
+			q := r.URL.Query().Get("q")
+			if q == "" {
+				writeError(w, http.StatusBadRequest, "empty search")
+				return
+			}
+			results, err := search.Search(r.Context(), q)
+			if err != nil {
+				slog.Warn("feed search failed", "err", err)
+				writeError(w, http.StatusBadGateway, "feed search failed")
+				return
+			}
+			writeJSON(w, http.StatusOK, results)
+		})
+	}
+
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	return mux
 }
@@ -94,6 +149,42 @@ func visitorFeeds(r *http.Request) []string {
 		}
 	}
 	return out
+}
+
+// row is one feed in the edit list. The JSON form is what api/feeds
+// returns, so the page can add a row for it.
+type row struct {
+	URL   string `json:"url"`
+	Title string `json:"title"`
+	Icon  string `json:"icon"`
+}
+
+func toRow(f feeds.Feed) row {
+	title := f.Title
+	if title == "" {
+		title = f.URL // not fetched yet
+	}
+	return row{URL: f.URL, Title: title, Icon: icon(f)}
+}
+
+func rows(list []feeds.Feed) []row {
+	out := make([]row, len(list))
+	for i, f := range list {
+		out[i] = toRow(f)
+	}
+	return out
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		slog.Error("write response", "err", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
 }
 
 // section is one feed as the page shows it.

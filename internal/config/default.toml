@@ -16,6 +16,11 @@ max_feeds = 1000
 # to allow feeds hosted on your own LAN.
 allow_private_networks = false
 
+# Let visitors search for feeds by name in edit mode. Searches go to
+# Feedly's feed search, an undocumented endpoint used without a token:
+# Feedly may change or block it at any time, and its terms of use apply.
+feed_search = false
+
 # What a visitor sees before changing anything.
 [defaults]
 

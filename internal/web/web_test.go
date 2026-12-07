@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,6 +31,26 @@ func (f fakeRegistry) Feeds(_ context.Context, urls []string) []feeds.Feed {
 		out = append(out, feed)
 	}
 	return out
+}
+
+// Add knows the feeds it holds; any other URL is not a feed, except
+// "https://full.example/", which finds the registry full.
+func (f fakeRegistry) Add(_ context.Context, url string) (feeds.Feed, error) {
+	if url == "https://full.example/" {
+		return feeds.Feed{}, feeds.ErrFull
+	}
+	for _, known := range f {
+		if known.URL == url {
+			return known, nil
+		}
+	}
+	return feeds.Feed{}, errors.New("failed to detect feed type")
+}
+
+type fakeSearch struct{ err error }
+
+func (f fakeSearch) Search(_ context.Context, q string) ([]feeds.SearchResult, error) {
+	return []feeds.SearchResult{{URL: "https://example.com/" + q, Title: "Found " + q}}, f.err
 }
 
 // listCookie encodes a list the way static/app.js does.
@@ -70,7 +92,7 @@ var registry = fakeRegistry{
 var defaults = []string{"https://example.com/feed", "https://short.example/rss", "https://waiting.example/rss"}
 
 func TestIndex(t *testing.T) {
-	code, body := get(t, New(registry, defaults), "/")
+	code, body := get(t, New(registry, nil, defaults), "/")
 	if code != http.StatusOK {
 		t.Fatalf("status %d", code)
 	}
@@ -88,7 +110,7 @@ func TestIndex(t *testing.T) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
-	if strings.Contains(body, "waiting.example") {
+	if strings.Contains(body, `data-feed="https://waiting.example/rss"`) {
 		t.Error("a feed with no items should not get a section")
 	}
 	if n := strings.Count(body, `class="extra"`); n != 5 {
@@ -103,7 +125,7 @@ func TestIndex(t *testing.T) {
 }
 
 func TestExpandedCookie(t *testing.T) {
-	_, body := get(t, New(registry, defaults), "/", listCookie("expanded", "https://example.com/feed"))
+	_, body := get(t, New(registry, nil, defaults), "/", listCookie("expanded", "https://example.com/feed"))
 	for _, want := range []string{
 		`<section class="feed expanded" data-feed="https://example.com/feed">`,
 		`aria-checked="true" aria-label="Read less">Show Less</button>`,
@@ -113,7 +135,7 @@ func TestExpandedCookie(t *testing.T) {
 		}
 	}
 
-	_, body = get(t, New(registry, defaults), "/", &http.Cookie{Name: "expanded", Value: "not-json"})
+	_, body = get(t, New(registry, nil, defaults), "/", &http.Cookie{Name: "expanded", Value: "not-json"})
 	if strings.Contains(body, "feed expanded") || !strings.Contains(body, "Show More") {
 		t.Error("a malformed cookie should leave every section collapsed")
 	}
@@ -129,7 +151,7 @@ func order(body string) []string {
 }
 
 func TestVisitorFeeds(t *testing.T) {
-	h := New(registry, defaults)
+	h := New(registry, nil, defaults)
 	cases := []struct {
 		name   string
 		cookie *http.Cookie
@@ -158,18 +180,18 @@ func TestVisitorFeeds(t *testing.T) {
 }
 
 func TestEmptyStates(t *testing.T) {
-	_, body := get(t, New(registry, defaults), "/", listCookie("feeds", "https://unknown.example/rss"))
+	_, body := get(t, New(registry, nil, defaults), "/", listCookie("feeds", "https://unknown.example/rss"))
 	if !strings.Contains(body, "Fetching your feeds - check back in a minute") {
 		t.Error("a list with no items yet should show the fetching message")
 	}
-	_, body = get(t, New(registry, nil), "/")
+	_, body = get(t, New(registry, nil, nil), "/")
 	if !strings.Contains(body, "No feeds yet - add some from the settings menu") {
 		t.Error("no feeds at all should show the no-feeds message")
 	}
 }
 
 func TestLinksAreRelative(t *testing.T) {
-	_, body := get(t, New(registry, defaults), "/")
+	_, body := get(t, New(registry, nil, defaults), "/")
 	for _, bad := range []string{`href="/`, `src="/`} {
 		if strings.Contains(body, bad) {
 			t.Errorf("page has an absolute internal link: %s", bad)
@@ -178,13 +200,93 @@ func TestLinksAreRelative(t *testing.T) {
 }
 
 func TestStaticAndNotFound(t *testing.T) {
-	h := New(fakeRegistry{}, nil)
-	for _, path := range []string{"/static/style.css", "/static/app.js", "/static/logo.svg"} {
+	h := New(fakeRegistry{}, nil, nil)
+	for _, path := range []string{"/static/style.css", "/static/app.js", "/static/logo.svg", "/static/vendor/Sortable.min.js"} {
 		if code, _ := get(t, h, path); code != http.StatusOK {
 			t.Errorf("%s: status %d", path, code)
 		}
 	}
 	if code, _ := get(t, h, "/nope"); code != http.StatusNotFound {
 		t.Errorf("/nope: status %d", code)
+	}
+}
+
+func request(t *testing.T, h http.Handler, method, path string) (int, map[string]any, []any) {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+	var obj map[string]any
+	var list []any
+	if rec.Code == http.StatusOK && strings.HasPrefix(rec.Body.String(), "[") {
+		json.Unmarshal(rec.Body.Bytes(), &list)
+	} else {
+		json.Unmarshal(rec.Body.Bytes(), &obj)
+	}
+	return rec.Code, obj, list
+}
+
+func TestAddFeedAPI(t *testing.T) {
+	h := New(registry, nil, defaults)
+	code, body, _ := request(t, h, http.MethodPost, "/api/feeds?url="+url.QueryEscape("https://example.com/feed"))
+	if code != http.StatusOK || body["title"] != "Long" || body["url"] != "https://example.com/feed" ||
+		body["icon"] != "https://icons.duckduckgo.com/ip3/www.example.com.ico" {
+		t.Errorf("ok: %d %v", code, body)
+	}
+	cases := map[string]int{
+		"https://not-a-feed.example/": http.StatusUnprocessableEntity,
+		"https://full.example/":       http.StatusServiceUnavailable,
+		"ftp://example.com/":          http.StatusBadRequest,
+		"":                            http.StatusBadRequest,
+	}
+	for u, want := range cases {
+		code, body, _ := request(t, h, http.MethodPost, "/api/feeds?url="+url.QueryEscape(u))
+		if code != want || body["error"] == "" {
+			t.Errorf("%q: %d %v, want %d with an error", u, code, body, want)
+		}
+	}
+	if code, _, _ := request(t, h, http.MethodGet, "/api/feeds?url=x"); code != http.StatusMethodNotAllowed {
+		t.Errorf("GET api/feeds: %d", code)
+	}
+}
+
+func TestSearchAPI(t *testing.T) {
+	if code, _, _ := request(t, New(registry, nil, defaults), http.MethodGet, "/api/search?q=nyt"); code != http.StatusNotFound {
+		t.Errorf("search off: %d, want 404", code)
+	}
+	h := New(registry, fakeSearch{}, defaults)
+	code, _, list := request(t, h, http.MethodGet, "/api/search?q=nyt")
+	if code != http.StatusOK || len(list) != 1 || list[0].(map[string]any)["title"] != "Found nyt" {
+		t.Errorf("search: %d %v", code, list)
+	}
+	if code, _, _ := request(t, h, http.MethodGet, "/api/search?q="); code != http.StatusBadRequest {
+		t.Errorf("empty search: %d", code)
+	}
+	if code, _, _ := request(t, New(registry, fakeSearch{err: errors.New("down")}, defaults), http.MethodGet, "/api/search?q=x"); code != http.StatusBadGateway {
+		t.Errorf("failing search: %d", code)
+	}
+}
+
+func TestEditPanel(t *testing.T) {
+	_, body := get(t, New(registry, nil, defaults), "/", listCookie("feeds", "https://short.example/rss", "https://new.example/rss"))
+	edit := body[strings.Index(body, `id="edit-list"`):strings.Index(body, `id="row-template"`)]
+	for _, want := range []string{
+		`<li class="edit-row" data-url="https://short.example/rss">`,
+		`<span class="edit-title">Short</span>`,
+		`<span class="edit-title">https://new.example/rss</span>`,
+	} {
+		if !strings.Contains(edit, want) {
+			t.Errorf("edit list lacks %q", want)
+		}
+	}
+	defaultsTpl := body[strings.Index(body, `id="default-rows"`):]
+	if !strings.Contains(defaultsTpl, `data-url="https://example.com/feed"`) || !strings.Contains(defaultsTpl, `data-url="https://waiting.example/rss"`) {
+		t.Error("default rows template incomplete")
+	}
+	if strings.Contains(body, `id="search-form"`) {
+		t.Error("search form shown while search is off")
+	}
+	_, body = get(t, New(registry, fakeSearch{}, defaults), "/")
+	if !strings.Contains(body, `id="search-form"`) {
+		t.Error("search form missing while search is on")
 	}
 }

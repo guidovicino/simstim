@@ -25,6 +25,7 @@ func (f *fakeSource) Fetch(_ context.Context, prev Feed) (Feed, error) {
 	next := prev
 	next.Title = "Title of " + prev.URL
 	next.Items = []Item{{Title: "Story", Link: prev.URL + "/1"}}
+	next.Updated = time.Now()
 	next.Err = ""
 	return next, nil
 }
@@ -125,5 +126,39 @@ func TestRegistryCapAndExpiry(t *testing.T) {
 	}
 	if got := r.Feeds(ctx, []string{"https://another.example"}); len(got) != 1 {
 		t.Errorf("expiry should free a slot: %+v", got)
+	}
+}
+
+func TestRegistryAdd(t *testing.T) {
+	ctx := context.Background()
+	src := &fakeSource{failing: map[string]bool{"https://bad.example": true}}
+	r := NewRegistry(src, []string{"https://default.example"}, 3)
+
+	f, err := r.Add(ctx, "https://new.example")
+	if err != nil || f.Title != "Title of https://new.example" {
+		t.Fatalf("Add = %+v, %v", f, err)
+	}
+	src.fetched = nil
+	if _, err := r.Add(ctx, "https://new.example"); err != nil || len(src.fetched) != 0 {
+		t.Errorf("a known, working feed should not be fetched again: %v, fetched %v", err, src.fetched)
+	}
+
+	if _, err := r.Add(ctx, "https://bad.example"); err == nil {
+		t.Error("a failing feed should be an error")
+	}
+	if got := r.Feeds(ctx, []string{"https://bad.example"}); len(got) != 1 || len(got[0].Items) != 0 {
+		t.Errorf("bad feed: %+v", got)
+	}
+	waitFor(t, func() bool {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		_, ok := r.entries["https://bad.example"]
+		return !ok
+	})
+
+	r.Feeds(ctx, []string{"https://third.example"})
+	waitFor(t, func() bool { return len(r.Feeds(ctx, []string{"https://third.example"})[0].Items) == 1 })
+	if _, err := r.Add(ctx, "https://fourth.example"); !errors.Is(err, ErrFull) {
+		t.Errorf("err = %v, want ErrFull", err)
 	}
 }

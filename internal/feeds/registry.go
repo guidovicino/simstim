@@ -192,3 +192,31 @@ func (r *Registry) store(f Feed, err error) {
 	}
 	e.feed.Err = err.Error()
 }
+
+// Add registers a feed and fetches it now, unless it is known and has
+// worked before. It returns the fetched feed, or why it could not be read;
+// a visitor feed that cannot be read is not kept.
+func (r *Registry) Add(ctx context.Context, url string) (Feed, error) {
+	r.mu.Lock()
+	e, ok := r.entries[url]
+	if !ok {
+		if len(r.entries) >= r.max {
+			r.mu.Unlock()
+			return Feed{}, ErrFull
+		}
+		e = &entry{feed: Feed{URL: url}}
+		r.entries[url] = e
+	}
+	e.wanted = r.now()
+	prev := e.feed
+	r.mu.Unlock()
+
+	if !prev.Updated.IsZero() {
+		return prev, nil
+	}
+	r.slots <- struct{}{}
+	next, err := r.source.Fetch(ctx, prev)
+	<-r.slots
+	r.store(next, err)
+	return next, err
+}
