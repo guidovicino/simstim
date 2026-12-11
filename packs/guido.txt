@@ -24,6 +24,7 @@ https://www.phoronix.com/rss.php
 https://simonwillison.net/atom/everything/
 https://www.dataengineeringweekly.com/feed
 https://www.schneier.com/feed/atom/
+https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192
 https://words.filippo.io/rss/
 http://antirez.com/rss
 https://www.jeffgeerling.com/blog.xml
