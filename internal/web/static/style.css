@@ -178,6 +178,31 @@ section.feed.expanded { grid-row: span 2; max-height: none; }
 /* Headlines past the visitor's count wait behind "Show More". */
 .feed:not(.expanded) .extra { display: none; }
 
+/* In the one-column layout below 992px a source folds down to its title, to
+   scroll past it; the wider grid has room for every source and ignores it. */
+.fold {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.fold:hover, .fold:focus-visible { color: var(--accent); border-color: currentColor; }
+.fold svg { transition: transform 0.2s; }
+.fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+[data-sinister] .fold { order: -1; margin-left: 0; }
+@media (max-width: 991.98px) {
+  .feed.folded ol, .feed.folded .more { display: none; }
+  /* Sources follow one another with no space between them, so folded
+     sources read as a list of titles; a folded source is its title alone. */
+  #feeds { row-gap: 0; }
+  section.feed.folded { grid-template-rows: auto; gap: 0; }
+}
+@media (min-width: 992px) { .fold { display: none; } }
+
 .comments {
   display: inline-flex;
   padding: 0.25rem 0.4rem;

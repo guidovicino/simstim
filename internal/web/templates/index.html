@@ -62,10 +62,13 @@
   <main id="main">
     <div id="feeds">
     {{- range .Sections}}
-    <section class="feed{{if .Expanded}} expanded{{end}}" data-feed="{{.URL}}">
+    <section class="feed{{if .Expanded}} expanded{{end}}{{if .Folded}} folded{{end}}" data-feed="{{.URL}}">
       <h2>
         <img class="icon" src="{{.Icon}}" alt="" width="16" height="16" loading="lazy">
         <a href="{{.Site}}" rel="noopener">{{.Title}}</a>
+        <button type="button" class="fold" aria-expanded="{{not .Folded}}" aria-label="Fold {{.Title}}" title="Fold or unfold">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </h2>
       <ol>
         {{- range $i, $item := .Items}}

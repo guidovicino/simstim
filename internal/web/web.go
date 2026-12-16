@@ -39,10 +39,12 @@ const (
 
 // Cookies hold URI-encoded JSON arrays of feed URLs; static/app.js writes
 // them. feedsCookie is the visitor's own list of sources, in order;
-// expandedCookie lists the sections the visitor expanded.
+// expandedCookie lists the sections the visitor expanded, foldedCookie
+// those folded down to their title.
 const (
 	feedsCookie    = "feeds"
 	expandedCookie = "expanded"
+	foldedCookie   = "folded"
 )
 
 // maxVisitorFeeds caps the visitor's list, as spike.news caps an import.
@@ -127,7 +129,7 @@ func New(o Options) http.Handler {
 			PublicURL   string
 			Version     string
 		}{
-			Sections: sections(list, cookieList(r, expandedCookie), prefs),
+			Sections: sections(list, cookieList(r, expandedCookie), cookieList(r, foldedCookie), prefs),
 			Listed:   len(list) > 0,
 			Rows:     rows(list),
 			Defaults: rows(reg.Feeds(r.Context(), defaults)),
@@ -376,16 +378,21 @@ type section struct {
 	feeds.Feed
 	Icon     string // favicon address
 	Expanded bool   // the visitor chose "Show More"
+	Folded   bool   // the visitor folded the section down to its title
 	HasMore  bool   // there is something behind "Show More"
 }
 
 // sections keeps the feeds that have items, as spike.news does: a feed that
 // has never been fetched successfully has nothing to show.
 // Past the visitor's expanded count the items are left out of the page.
-func sections(list []feeds.Feed, expanded []string, p Prefs) []section {
+func sections(list []feeds.Feed, expanded, folded []string, p Prefs) []section {
 	open := make(map[string]bool, len(expanded))
 	for _, u := range expanded {
 		open[u] = true
+	}
+	shut := make(map[string]bool, len(folded))
+	for _, u := range folded {
+		shut[u] = true
 	}
 	out := make([]section, 0, len(list))
 	for _, f := range list {
@@ -399,6 +406,7 @@ func sections(list []feeds.Feed, expanded []string, p Prefs) []section {
 			Feed:     f,
 			Icon:     icon(f),
 			Expanded: open[f.URL],
+			Folded:   shut[f.URL],
 			HasMore:  len(f.Items) > p.Collapsed,
 		})
 	}

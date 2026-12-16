@@ -187,6 +187,24 @@ func TestHeadlineCounts(t *testing.T) {
 	}
 }
 
+func TestFoldedCookie(t *testing.T) {
+	h := newHandler(registry, nil, defaults)
+	_, body := get(t, h, "/")
+	if strings.Contains(body, "folded") || !strings.Contains(body, `<button type="button" class="fold" aria-expanded="true" aria-label="Fold Long"`) {
+		t.Error("every section should start unfolded, with a fold button")
+	}
+	_, body = get(t, h, "/", listCookie("folded", "https://short.example/rss"))
+	for _, want := range []string{
+		`<section class="feed folded" data-feed="https://short.example/rss">`,
+		`<section class="feed" data-feed="https://example.com/feed">`,
+		`class="fold" aria-expanded="false" aria-label="Fold Short"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+}
+
 // order returns the feed URLs of the page's sections, in order.
 func order(body string) []string {
 	var out []string

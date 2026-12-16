@@ -79,6 +79,21 @@ document.addEventListener("click", (event) => {
   writeCookie("expanded", list);
 });
 
+// Fold / unfold a source down to its title, remembered per feed in the
+// "folded" cookie.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button.fold");
+  if (!button) return;
+  const section = button.closest("[data-feed]");
+  const folded = section.classList.toggle("folded");
+  button.setAttribute("aria-expanded", !folded);
+
+  const url = section.dataset.feed;
+  const list = (readCookie("folded") || []).filter((u) => u !== url);
+  if (folded) list.push(url);
+  writeCookie("folded", list);
+});
+
 // ---- Links and refresh ------------------------------------------------------
 
 // As on spike.news, headlines open in a new tab on wide screens and in the
@@ -504,9 +519,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const url = remove.closest(".edit-row").dataset.url;
     remove.closest(".edit-row").remove();
     saveFeeds();
-    const expanded = readCookie("expanded");
-    if (Array.isArray(expanded) && expanded.includes(url)) {
-      writeCookie("expanded", expanded.filter((u) => u !== url));
+    for (const name of ["expanded", "folded"]) {
+      const list = readCookie(name);
+      if (Array.isArray(list) && list.includes(url)) {
+        writeCookie(name, list.filter((u) => u !== url));
+      }
     }
   });
 
