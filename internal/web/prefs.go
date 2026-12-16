@@ -23,16 +23,20 @@ type Prefs struct {
 	Size        string `json:"size"`
 	Sinister    bool   `json:"sinister"`     // left-handed: controls on the left
 	NoShortcuts bool   `json:"no_shortcuts"` // keyboard shortcuts switched off
+	Collapsed   int    `json:"collapsed"`    // headlines shown before "Show More"
+	Expanded    int    `json:"expanded"`     // headlines shown after; 0 for all
 }
 
 // readPrefs returns the visitor's preferences. Anything missing, unknown or
 // malformed takes the default, field by field.
 func readPrefs(r *http.Request, def Prefs, themes *theme.Set) Prefs {
 	p := def
+	p.Collapsed, p.Expanded = defaultCollapsed, defaultExpanded
 	if c, err := r.Cookie(prefsCookie); err == nil {
 		if raw, err := url.PathUnescape(c.Value); err == nil {
 			if json.Unmarshal([]byte(raw), &p) != nil {
 				p = def
+				p.Collapsed, p.Expanded = defaultCollapsed, defaultExpanded
 			}
 		}
 	}
@@ -60,6 +64,12 @@ func readPrefs(r *http.Request, def Prefs, themes *theme.Set) Prefs {
 	}
 	if !slices.Contains(config.Sizes, p.Size) {
 		p.Size = def.Size
+	}
+	if !slices.Contains(collapsedCounts, p.Collapsed) {
+		p.Collapsed = defaultCollapsed
+	}
+	if !slices.Contains(expandedCounts, p.Expanded) {
+		p.Expanded = defaultExpanded
 	}
 	return p
 }

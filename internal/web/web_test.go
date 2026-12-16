@@ -152,6 +152,41 @@ func TestExpandedCookie(t *testing.T) {
 	}
 }
 
+func TestHeadlineCounts(t *testing.T) {
+	long := fakeRegistry{{URL: "https://example.com/feed", Title: "Long", Items: items(60)}}
+	h := newHandler(long, nil, []string{"https://example.com/feed"})
+	prefs := func(v string) *http.Cookie { return &http.Cookie{Name: "prefs", Value: url.PathEscape(v)} }
+
+	_, body := get(t, h, "/")
+	if n := strings.Count(body, `class="item"`); n != 15 {
+		t.Errorf("%d visible items by default, want 15", n)
+	}
+	if !strings.Contains(body, "Story 60") {
+		t.Error("by default Show More should reveal every item")
+	}
+
+	_, body = get(t, h, "/", prefs(`{"collapsed":5,"expanded":20}`))
+	if n := strings.Count(body, `class="item"`); n != 5 {
+		t.Errorf("%d visible items, want 5", n)
+	}
+	if n := strings.Count(body, `class="item extra"`); n != 15 {
+		t.Errorf("%d extra items, want 15", n)
+	}
+	for _, want := range []string{`<option value="5" selected>5</option>`, `<option value="20" selected>20</option>`, `<option value="0">All</option>`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+
+	_, body = get(t, h, "/", prefs(`{"collapsed":7,"expanded":1000,"font":"inter"}`))
+	if n := strings.Count(body, `class="item"`); n != 15 || !strings.Contains(body, "Story 60") {
+		t.Error("counts outside the choices should fall back to the defaults")
+	}
+	if !strings.Contains(body, `data-font="inter"`) {
+		t.Error("an unknown count should not reset the other preferences")
+	}
+}
+
 // order returns the feed URLs of the page's sections, in order.
 func order(body string) []string {
 	var out []string

@@ -175,7 +175,7 @@ section.feed.expanded { grid-row: span 2; max-height: none; }
 [data-sinister] .item { grid-template-columns: auto 1fr; }
 [data-sinister] .item .comments { order: -1; }
 
-/* Headlines past the first fifteen wait behind "Show More". */
+/* Headlines past the visitor's count wait behind "Show More". */
 .feed:not(.expanded) .extra { display: none; }
 
 .comments {

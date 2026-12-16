@@ -24,8 +24,18 @@ import (
 	"github.com/guidovicino/simstim/internal/theme"
 )
 
-// visibleItems is how many headlines a section shows before "Show More".
-const visibleItems = 15
+// The visitor chooses how many headlines a section shows before "Show More"
+// and how many it shows after; 0 after means every item kept. Only these
+// values are accepted, so a short page on a phone is one choice away.
+var (
+	collapsedCounts = []int{5, 10, 15}
+	expandedCounts  = []int{20, 50, 0}
+)
+
+const (
+	defaultCollapsed = 15
+	defaultExpanded  = 0
+)
 
 // Cookies hold URI-encoded JSON arrays of feed URLs; static/app.js writes
 // them. feedsCookie is the visitor's own list of sources, in order;
@@ -110,17 +120,19 @@ func New(o Options) http.Handler {
 			Fonts                 []font
 			FontCSS               template.CSS
 			Sizes                 []string
+			CollapsedCounts       []int
+			ExpandedCounts        []int
 
 			Description string
 			PublicURL   string
 			Version     string
 		}{
-			Sections: sections(list, cookieList(r, expandedCookie)),
+			Sections: sections(list, cookieList(r, expandedCookie), prefs),
 			Listed:   len(list) > 0,
 			Rows:     rows(list),
 			Defaults: rows(reg.Feeds(r.Context(), defaults)),
 			Search:   search != nil,
-			Visible:  visibleItems,
+			Visible:  prefs.Collapsed,
 
 			Prefs:       prefs,
 			Dark:        dark,
@@ -132,6 +144,9 @@ func New(o Options) http.Handler {
 			Fonts:       fonts,
 			FontCSS:     fontCSS,
 			Sizes:       config.Sizes,
+
+			CollapsedCounts: collapsedCounts,
+			ExpandedCounts:  expandedCounts,
 
 			Description: description,
 			PublicURL:   publicURL,
@@ -366,7 +381,8 @@ type section struct {
 
 // sections keeps the feeds that have items, as spike.news does: a feed that
 // has never been fetched successfully has nothing to show.
-func sections(list []feeds.Feed, expanded []string) []section {
+// Past the visitor's expanded count the items are left out of the page.
+func sections(list []feeds.Feed, expanded []string, p Prefs) []section {
 	open := make(map[string]bool, len(expanded))
 	for _, u := range expanded {
 		open[u] = true
@@ -376,11 +392,14 @@ func sections(list []feeds.Feed, expanded []string) []section {
 		if len(f.Items) == 0 {
 			continue
 		}
+		if p.Expanded > 0 && len(f.Items) > p.Expanded {
+			f.Items = f.Items[:p.Expanded]
+		}
 		out = append(out, section{
 			Feed:     f,
 			Icon:     icon(f),
 			Expanded: open[f.URL],
-			HasMore:  len(f.Items) > visibleItems,
+			HasMore:  len(f.Items) > p.Collapsed,
 		})
 	}
 	return out

@@ -248,6 +248,8 @@ function savePref(key, value) {
   writeCookie("prefs", { ...(prefs && typeof prefs === "object" ? prefs : {}), [key]: value });
 }
 
+const COUNT_PREFS = ["collapsed", "expanded"];
+
 const MODE_MEDIA = {
   auto: ["(prefers-color-scheme: dark)", "(prefers-color-scheme: light)"],
   dark: ["all", "not all"],
@@ -516,8 +518,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll("select[data-pref]").forEach((select) => {
     select.addEventListener("change", () => {
-      applyPref(select.dataset.pref, select);
-      savePref(select.dataset.pref, select.value);
+      const key = select.dataset.pref;
+      applyPref(key, select);
+      // The headline counts are numbers, and the server renders them:
+      // reload the sources to show the new count.
+      if (COUNT_PREFS.includes(key)) {
+        savePref(key, Number(select.value));
+        refreshFeeds();
+      } else {
+        savePref(key, select.value);
+      }
     });
   });
   document.querySelector("button[data-pref=sinister]").addEventListener("click", (e) => toggleSinister(e.currentTarget));

@@ -134,6 +134,20 @@
               <option value="large"{{if eq .Prefs.Size "large"}} selected{{end}}>Large</option>
             </select>
           </label>
+          <label>Headlines per source
+            <select data-pref="collapsed">
+              {{- range .CollapsedCounts}}
+              <option value="{{.}}"{{if eq . $.Prefs.Collapsed}} selected{{end}}>{{.}}</option>
+              {{- end}}
+            </select>
+          </label>
+          <label>After Show More
+            <select data-pref="expanded">
+              {{- range .ExpandedCounts}}
+              <option value="{{.}}"{{if eq . $.Prefs.Expanded}} selected{{end}}>{{if .}}{{.}}{{else}}All{{end}}</option>
+              {{- end}}
+            </select>
+          </label>
           <div class="pref-switch">
             <span>Left/right handed mode</span>
             <button type="button" class="round{{if .Prefs.Sinister}} flip{{end}}" data-pref="sinister" role="switch" aria-checked="{{.Prefs.Sinister}}" aria-label="{{if .Prefs.Sinister}}Right{{else}}Left{{end}} handed mode" title="Left/right handed mode">
