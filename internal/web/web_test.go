@@ -190,6 +190,9 @@ func TestHeadlineCounts(t *testing.T) {
 func TestFoldedCookie(t *testing.T) {
 	h := newHandler(registry, nil, defaults)
 	_, body := get(t, h, "/")
+	if !strings.Contains(body, `id="to-top" aria-label="Back to top" title="Back to top" hidden>`) {
+		t.Error("the page should carry a hidden back-to-top button")
+	}
 	if strings.Contains(body, "folded") || !strings.Contains(body, `<button type="button" class="fold" aria-expanded="true" aria-label="Fold Long"`) {
 		t.Error("every section should start unfolded, with a fold button")
 	}

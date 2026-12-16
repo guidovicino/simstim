@@ -295,6 +295,20 @@ input:hover, select:hover { background: var(--bg-lighter); }
 .edit-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ghost { opacity: 0.4; }
 
+/* Back to top: floats in the corner once the page has scrolled a screen. */
+#to-top {
+  position: fixed;
+  right: calc(var(--p-x) + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 10;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--bg);
+  color: var(--fg-bright);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--fg) 20%, transparent);
+}
+[data-sinister] #to-top { right: auto; left: calc(var(--p-x) + env(safe-area-inset-left, 0px)); }
+
 /* Toasts and spinner. */
 .toasts {
   position: fixed;

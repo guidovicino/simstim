@@ -87,7 +87,8 @@ without changing the saved choice.
 Press **r** or the refresh button to reload the headlines without leaving the
 page. On narrow screens, where the sources stand in one column, the arrow by a
 source's title folds it down to that title, to scroll past it; simstim
-remembers the choice. On phones simstim can be installed as an app from the browser's menu.
+remembers the choice. Once the page has scrolled a screen, a button in the
+bottom corner takes it back to the top. On phones simstim can be installed as an app from the browser's menu.
 
 Single-key shortcuts move through the page: **j**/**k** for the next and
 previous headline, **gg**/**G** for the first and last, **h**/**l** for the

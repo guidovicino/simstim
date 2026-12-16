@@ -94,6 +94,17 @@ document.addEventListener("click", (event) => {
   writeCookie("folded", list);
 });
 
+// Back to top: the button shows once the page has scrolled a screen.
+const toTop = document.getElementById("to-top");
+function updateToTop() {
+  toTop.hidden = window.scrollY < window.innerHeight;
+}
+window.addEventListener("scroll", updateToTop, { passive: true });
+toTop.addEventListener("click", () => {
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+});
+
 // ---- Links and refresh ------------------------------------------------------
 
 // As on spike.news, headlines open in a new tab on wide screens and in the
