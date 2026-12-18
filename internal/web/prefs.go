@@ -23,6 +23,7 @@ type Prefs struct {
 	Size        string `json:"size"`
 	Sinister    bool   `json:"sinister"`     // left-handed: controls on the left
 	NoShortcuts bool   `json:"no_shortcuts"` // keyboard shortcuts switched off
+	NoAge       bool   `json:"no_age"`       // when each source last published, hidden
 	Collapsed   int    `json:"collapsed"`    // headlines shown before "Show More"
 	Expanded    int    `json:"expanded"`     // headlines shown after; 0 for all
 }

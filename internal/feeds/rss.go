@@ -74,12 +74,15 @@ func (s RSS) Fetch(ctx context.Context, prev Feed) (Feed, error) {
 	}
 
 	base := resp.Request.URL // the address after redirects
+	now := time.Now()
+	list, latest := items(parsed, base, now)
 	next := Feed{
 		URL:          prev.URL,
 		Title:        oneLine(parsed.Title),
 		Site:         resolve(base, parsed.Link),
-		Items:        items(parsed, base),
-		Updated:      time.Now(),
+		Items:        list,
+		Latest:       latest,
+		Updated:      now,
 		etag:         resp.Header.Get("ETag"),
 		lastModified: resp.Header.Get("Last-Modified"),
 	}
@@ -92,7 +95,10 @@ func (s RSS) Fetch(ctx context.Context, prev Feed) (Feed, error) {
 	return next, nil
 }
 
-func items(f *gofeed.Feed, base *url.URL) []Item {
+// items returns the headlines worth showing and the newest date among them.
+// A date in the future counts as now, so a feed with a wrong clock does not
+// look fresh forever.
+func items(f *gofeed.Feed, base *url.URL, now time.Time) ([]Item, time.Time) {
 	// The universal item has no comments link; the RSS original, translated
 	// one to one and in order, does.
 	var comments []*rss.Item
@@ -101,6 +107,7 @@ func items(f *gofeed.Feed, base *url.URL) []Item {
 	}
 
 	out := make([]Item, 0, min(len(f.Items), MaxItems))
+	var latest time.Time
 	for i, it := range f.Items {
 		if len(out) == MaxItems {
 			break
@@ -119,8 +126,26 @@ func items(f *gofeed.Feed, base *url.URL) []Item {
 			item.Comments = resolve(base, comments[i].Comments)
 		}
 		out = append(out, item)
+		if d := date(it); d.After(latest) {
+			latest = d
+		}
 	}
-	return out
+	if latest.After(now) {
+		latest = now
+	}
+	return out, latest
+}
+
+// date returns when an item was published, or else last updated; zero when
+// the feed gives neither.
+func date(it *gofeed.Item) time.Time {
+	switch {
+	case it.PublishedParsed != nil:
+		return *it.PublishedParsed
+	case it.UpdatedParsed != nil:
+		return *it.UpdatedParsed
+	}
+	return time.Time{}
 }
 
 // resolve returns ref as an absolute http(s) URL, or "" when it is empty or

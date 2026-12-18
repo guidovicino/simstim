@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 const sample = `<?xml version="1.0"?>
@@ -124,5 +125,72 @@ func TestSnippet(t *testing.T) {
 	long := strings.Repeat("word ", 100)
 	if r := []rune(snippet(long)); len(r) != snippetLength || r[len(r)-1] != '…' {
 		t.Errorf("snippet length %d: %q", len(r), string(r))
+	}
+}
+
+func TestRSSLatest(t *testing.T) {
+	cases := []struct {
+		name, items string
+		want        time.Time
+	}{
+		{"none", `<item><title>A</title><link>https://example.com/a</link></item>`, time.Time{}},
+		{"newest wins",
+			`<item><title>A</title><link>https://example.com/a</link><pubDate>Mon, 02 Jan 2006 15:04:05 GMT</pubDate></item>
+			 <item><title>B</title><link>https://example.com/b</link><pubDate>Tue, 03 Jan 2006 15:04:05 GMT</pubDate></item>`,
+			time.Date(2006, 1, 3, 15, 4, 5, 0, time.UTC)},
+		{"skipped items do not count",
+			`<item><title>A</title><link>https://example.com/a</link><pubDate>Mon, 02 Jan 2006 15:04:05 GMT</pubDate></item>
+			 <item><title>No link</title><pubDate>Tue, 03 Jan 2006 15:04:05 GMT</pubDate></item>`,
+			time.Date(2006, 1, 2, 15, 4, 5, 0, time.UTC)},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var broken atomic.Bool
+			var hits atomic.Int32
+			srv := feedServer(t, `<?xml version="1.0"?><rss version="2.0"><channel>`+c.items+`</channel></rss>`, &broken, &hits)
+			got, err := RSS{Client: srv.Client()}.Fetch(context.Background(), Feed{URL: srv.URL})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !got.Latest.Equal(c.want) {
+				t.Errorf("Latest = %v, want %v", got.Latest, c.want)
+			}
+			again, _ := RSS{Client: srv.Client()}.Fetch(context.Background(), got)
+			if !again.Latest.Equal(c.want) {
+				t.Errorf("after 304 Latest = %v, want %v", again.Latest, c.want)
+			}
+		})
+	}
+}
+
+func TestRSSLatestAtomUpdatedAndFuture(t *testing.T) {
+	const updatedOnly = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>X</title>
+	  <entry><title>A</title><link href="https://example.com/a"/><updated>2006-01-02T15:04:05Z</updated></entry>
+	</feed>`
+	var b0 atomic.Bool
+	var h0 atomic.Int32
+	srv0 := feedServer(t, updatedOnly, &b0, &h0)
+	got0, err := RSS{Client: srv0.Client()}.Fetch(context.Background(), Feed{URL: srv0.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := time.Date(2006, 1, 2, 15, 4, 5, 0, time.UTC); !got0.Latest.Equal(want) {
+		t.Errorf("updated-only Latest = %v, want %v", got0.Latest, want)
+	}
+
+	const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>X</title>
+	  <entry><title>A</title><link href="https://example.com/a"/><updated>2006-01-02T15:04:05Z</updated></entry>
+	  <entry><title>B</title><link href="https://example.com/b"/><published>2999-01-01T00:00:00Z</published></entry>
+	</feed>`
+	var broken atomic.Bool
+	var hits atomic.Int32
+	srv := feedServer(t, atom, &broken, &hits)
+	before := time.Now()
+	got, err := RSS{Client: srv.Client()}.Fetch(context.Background(), Feed{URL: srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Latest.Before(before) || got.Latest.After(time.Now()) {
+		t.Errorf("future date not capped to now: %v", got.Latest)
 	}
 }

@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/guidovicino/simstim/internal/config"
 	"github.com/guidovicino/simstim/internal/feeds"
@@ -129,7 +130,7 @@ func New(o Options) http.Handler {
 			PublicURL   string
 			Version     string
 		}{
-			Sections: sections(list, cookieList(r, expandedCookie), cookieList(r, foldedCookie), prefs),
+			Sections: sections(list, cookieList(r, expandedCookie), cookieList(r, foldedCookie), prefs, time.Now()),
 			Listed:   len(list) > 0,
 			Rows:     rows(list),
 			Defaults: rows(reg.Feeds(r.Context(), defaults)),
@@ -380,12 +381,13 @@ type section struct {
 	Expanded bool   // the visitor chose "Show More"
 	Folded   bool   // the visitor folded the section down to its title
 	HasMore  bool   // there is something behind "Show More"
+	Age      string // how long ago the source last published, as "3h"; empty when unknown
 }
 
 // sections keeps the feeds that have items, as spike.news does: a feed that
 // has never been fetched successfully has nothing to show.
 // Past the visitor's expanded count the items are left out of the page.
-func sections(list []feeds.Feed, expanded, folded []string, p Prefs) []section {
+func sections(list []feeds.Feed, expanded, folded []string, p Prefs, now time.Time) []section {
 	open := make(map[string]bool, len(expanded))
 	for _, u := range expanded {
 		open[u] = true
@@ -408,9 +410,34 @@ func sections(list []feeds.Feed, expanded, folded []string, p Prefs) []section {
 			Expanded: open[f.URL],
 			Folded:   shut[f.URL],
 			HasMore:  len(f.Items) > p.Collapsed,
+			Age:      age(f.Latest, now),
 		})
 	}
 	return out
+}
+
+// age tells how long before now t was, in the largest whole unit: "now"
+// under a minute, then "12m", "3h", "5d", "4mo", "2y". It is empty for a
+// zero t.
+func age(t, now time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	d := max(now.Sub(t), 0)
+	const day = 24 * time.Hour
+	switch {
+	case d < time.Minute:
+		return "now"
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", d/time.Minute)
+	case d < day:
+		return fmt.Sprintf("%dh", d/time.Hour)
+	case d < 30*day:
+		return fmt.Sprintf("%dd", d/day)
+	case d < 365*day:
+		return fmt.Sprintf("%dmo", d/(30*day))
+	}
+	return fmt.Sprintf("%dy", d/(365*day))
 }
 
 // icon returns the favicon of the feed's website, through DuckDuckGo's icon

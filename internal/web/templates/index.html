@@ -10,7 +10,7 @@
 {{- define "logo"}}<svg class="logo" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 118.0 22"><path d="M2.50 19.50A10.5 10.5 0 0 1 23.50 19.50" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><g style="fill:var(--accent)"><circle cx="3.48" cy="15.06" r="2.9"/><circle cx="13.00" cy="9.00" r="2.9"/><circle cx="22.52" cy="15.06" r="2.9"/></g><g fill="none" stroke="currentColor" stroke-width="2.31" stroke-linecap="square" stroke-linejoin="bevel"><path transform="translate(36.00 6.82) scale(0.65)" d="M10 3H2L0 5V9L2 11H8L10 13V17L8 19H0"/><path transform="translate(49.55 6.82) scale(0.65)" d="M1 3V19"/><path transform="translate(57.90 6.82) scale(0.65)" d="M0 19V3L5.5 11L11 3V19"/><path transform="translate(72.75 6.82) scale(0.65)" d="M10 3H2L0 5V9L2 11H8L10 13V17L8 19H0"/><path transform="translate(86.95 6.82) scale(0.65)" d="M0 3H10M5 3V19"/><path transform="translate(100.50 6.82) scale(0.65)" d="M1 3V19"/><path transform="translate(108.85 6.82) scale(0.65)" d="M0 19V3L5.5 11L11 3V19"/></g></svg>{{end}}
 {{- define "no-feeds"}}<div class="empty"><h2>No feeds yet - add some from the settings menu</h2></div>{{end -}}
 <!doctype html>
-<html lang="en" data-font="{{.Prefs.Font}}" data-size="{{.Prefs.Size}}"{{if .Prefs.Sinister}} data-sinister{{end}}>
+<html lang="en" data-font="{{.Prefs.Font}}" data-size="{{.Prefs.Size}}"{{if .Prefs.Sinister}} data-sinister{{end}}{{if .Prefs.NoAge}} data-no-age{{end}}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -66,6 +66,9 @@
       <h2>
         <img class="icon" src="{{.Icon}}" alt="" width="16" height="16" loading="lazy">
         <a href="{{.Site}}" rel="noopener">{{.Title}}</a>
+        {{- if .Age}}
+        <time class="age" datetime="{{.Latest.UTC.Format "2006-01-02T15:04:05Z"}}" title="Last published {{.Latest.UTC.Format "2 Jan 2006 15:04 UTC"}}">{{.Age}}</time>
+        {{- end}}
         <button type="button" class="fold" aria-expanded="{{not .Folded}}" aria-label="Fold {{.Title}}" title="Fold or unfold">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -155,6 +158,12 @@
             <span>Left/right handed mode</span>
             <button type="button" class="round{{if .Prefs.Sinister}} flip{{end}}" data-pref="sinister" role="switch" aria-checked="{{.Prefs.Sinister}}" aria-label="{{if .Prefs.Sinister}}Right{{else}}Left{{end}} handed mode" title="Left/right handed mode">
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 9V3.5a1 1 0 0 1 2 0V8M7 7.5v-5a1 1 0 0 1 2 0v5M9 7.5V3.5a1 1 0 0 1 2 0V9M11 8.5V5.5a1 1 0 0 1 2 0V10c0 2.5-2 4.5-4.5 4.5S4 13 3 11.5L1.8 9.6a1 1 0 0 1 1.6-1.2L5 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="pref-switch">
+            <span>When each source last published</span>
+            <button type="button" class="round" data-pref="age" role="switch" aria-checked="{{not .Prefs.NoAge}}" aria-label="When each source last published" title="When each source last published">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg>
             </button>
           </div>
           <div class="pref-switch">

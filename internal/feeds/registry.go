@@ -41,6 +41,7 @@ type Feed struct {
 	Site    string // the publisher's home page, from the feed
 	Items   []Item
 	Updated time.Time // last successful fetch; zero until the first one
+	Latest  time.Time // newest item date, never in the future; zero when no item has one
 	Err     string    // last fetch error, empty when the last fetch worked
 
 	etag, lastModified string

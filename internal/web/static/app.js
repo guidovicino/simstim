@@ -220,6 +220,13 @@ function toggleShortcuts(button) {
   savePref("no_shortcuts", !on);
 }
 
+function toggleAge(button) {
+  const on = button.getAttribute("aria-checked") !== "true";
+  document.documentElement.toggleAttribute("data-no-age", !on);
+  button.setAttribute("aria-checked", on);
+  savePref("no_age", !on);
+}
+
 // "gg" is two presses of g within this many milliseconds.
 const SEQUENCE_WAIT = 1000;
 let gPressed = 0;
@@ -560,6 +567,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.querySelector("button[data-pref=sinister]").addEventListener("click", (e) => toggleSinister(e.currentTarget));
   document.querySelector("button[data-pref=shortcuts]").addEventListener("click", (e) => toggleShortcuts(e.currentTarget));
+  document.querySelector("button[data-pref=age]").addEventListener("click", (e) => toggleAge(e.currentTarget));
 
   document.getElementById("export").addEventListener("click", exportFeeds);
   const file = document.getElementById("import-file");
