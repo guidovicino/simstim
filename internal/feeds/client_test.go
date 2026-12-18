@@ -2,7 +2,10 @@ package feeds
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -62,5 +65,35 @@ func TestClientLimitsRedirects(t *testing.T) {
 	_, err := NewClient(true).Get(srv.URL + "/")
 	if err == nil || !strings.Contains(err.Error(), "redirects") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// TestClientUsesHTTP1 checks that the client stays on HTTP/1.1 even when
+// the server offers HTTP/2, as Hacker News refuses Go's HTTP/2 client.
+func TestClientUsesHTTP1(t *testing.T) {
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(r.Proto))
+	}))
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	defer srv.Close()
+
+	// Trust the test certificate without replacing the client's own TLS
+	// settings, which are what decides the protocol offered.
+	c := NewClient(true)
+	tr := c.Transport.(*http.Transport)
+	if tr.TLSClientConfig == nil {
+		tr.TLSClientConfig = &tls.Config{}
+	}
+	tr.TLSClientConfig.RootCAs = x509.NewCertPool()
+	tr.TLSClientConfig.RootCAs.AddCert(srv.Certificate())
+	resp, err := c.Get(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if string(body) != "HTTP/1.1" {
+		t.Errorf("server saw %q, want HTTP/1.1", body)
 	}
 }

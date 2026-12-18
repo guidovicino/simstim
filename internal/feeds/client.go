@@ -31,6 +31,9 @@ var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
 // and unspecified addresses. The check runs on the resolved address of every
 // connection, so it also covers redirects and DNS answers that change.
 // Proxy environment variables are ignored: simstim always connects directly.
+// It speaks HTTP/1.1 only: some sites, Hacker News among them, refuse Go's
+// HTTP/2 client with a 419 while serving the same request over HTTP/1.1, and
+// a feed fetched once a minute gains nothing from HTTP/2.
 func NewClient(allowPrivate bool) *http.Client {
 	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
 	if !allowPrivate {
@@ -39,6 +42,11 @@ func NewClient(allowPrivate bool) *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
 	transport.DialContext = dialer.DialContext
+	// Clone copies a TLS config that already offers h2 in ALPN; drop it so
+	// the server is not told HTTP/2 is welcome.
+	transport.TLSClientConfig = nil
+	transport.Protocols = new(http.Protocols)
+	transport.Protocols.SetHTTP1(true)
 	return &http.Client{
 		Transport: transport,
 		Timeout:   fetchTimeout,
