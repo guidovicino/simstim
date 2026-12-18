@@ -510,7 +510,7 @@ func TestHeadMetadata(t *testing.T) {
 	for _, want := range []string{
 		`<meta property="og:url" content="https://news.example.com/sub/">`,
 		`<meta property="og:image" content="https://news.example.com/sub/static/icons/og-1200x630.png">`,
-		`<span>v1.2.3</span> · `,
+		`<a href="https://github.com/guidovicino/simstim" title="Source on GitHub">v1.2.3</a></span> · `,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page with public_url lacks %q", want)

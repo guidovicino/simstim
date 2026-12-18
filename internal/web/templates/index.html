@@ -223,9 +223,8 @@
   <footer>
     <button type="button" class="home" data-leave-edit aria-label="simstim">{{template "logo"}}</button>
     <p>
-      {{- with .Version}}<span>{{.}}</span> · {{end -}}
-      <span><a href="https://github.com/guidovicino/simstim">Source</a></span> ·
-      <span><a href="https://github.com/guidovicino/simstim/blob/main/LICENSE">MIT licence</a></span> ·
+      {{- with .Version}}<span><a href="https://github.com/guidovicino/simstim" title="Source on GitHub">{{.}}</a></span> · {{end -}}
+      <span>by <a href="https://guidovicino.com" rel="author">Guido Vicino</a></span> ·
       <span>Inspired by <a href="https://spike.news">spike.news</a></span>
     </p>
   </footer>
