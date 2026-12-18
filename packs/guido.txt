@@ -29,5 +29,6 @@ https://words.filippo.io/rss/
 http://antirez.com/rss
 https://www.jeffgeerling.com/blog.xml
 https://lcamtuf.substack.com/feed
+https://xn--gckvb8fzb.com/index.xml
 https://hackaday.com/blog/feed/
 https://www.theguardian.com/uk/rss
