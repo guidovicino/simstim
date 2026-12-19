@@ -16,6 +16,7 @@ holder where the licence requires it, in its first lines.
 | Solarized Dark, Light | Ethan Schoonover | MIT | https://github.com/altercation/solarized |
 | Flexoki Dark, Light | Steph Ango | MIT | https://github.com/kepano/flexoki |
 | Aura | Dalton Menezes | MIT | https://github.com/daltonmenezes/aura-theme |
+| Varvara | Devine Lu Linvega (Hundred Rabbits) | MIT | https://git.sr.ht/~rabbits/left |
 
 Community themes, MIT:
 

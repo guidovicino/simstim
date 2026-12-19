@@ -1,0 +1,34 @@
+# Varvara, the default palette of Left by Devine Lu Linvega (Hundred Rabbits).
+# Licence: MIT. Copyright (c) Devine Lu Linvega
+# https://git.sr.ht/~rabbits/left
+#
+# Left's theme/<reset> sets #e048 #e0a7 #e097, one nibble per channel, which
+# yields the four system colours: #eeeeee, #000000, #44aa99, #887777. The
+# other tones are derived from them on the same one-nibble-per-channel grid.
+
+name = "Varvara"
+mode = "light"
+
+background         = "#eeeeee"
+foreground         = "#000000"
+accent             = "#44aa99"
+muted              = "#887777"
+selection          = "#44aa99"
+dark_background    = "#e2e2e2"
+darker_background  = "#d6d6d6"
+lighter_background = "#dddddd"
+dark_foreground    = "#887777"
+light_foreground   = "#000000"
+bright_foreground  = "#000000"
+red                = "#aa5544"
+green              = "#448866"
+yellow             = "#998844"
+blue               = "#44aa99"
+magenta            = "#886688"
+cyan               = "#337766"
+bright_red         = "#cc6655"
+bright_green       = "#55aa77"
+bright_yellow      = "#bbaa55"
+bright_blue        = "#55ccbb"
+bright_magenta     = "#aa77aa"
+bright_cyan        = "#449988"
