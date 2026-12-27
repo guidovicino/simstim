@@ -292,12 +292,14 @@ func (r *Registry) store(f Feed, err error) {
 		e.feed = f
 		return
 	}
-	slog.Warn("feed fetch failed", "url", f.URL, "err", err)
+	// An error can quote the feed, whatever its size.
+	msg := clip(err.Error(), maxText)
+	slog.Warn("feed fetch failed", "url", f.URL, "err", msg)
 	if !e.pinned && e.feed.Updated.IsZero() {
 		delete(r.entries, f.URL)
 		return
 	}
-	e.feed.Err = err.Error()
+	e.feed.Err = msg
 }
 
 // Add registers a feed and fetches it now, unless it is known and has
