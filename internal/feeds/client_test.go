@@ -32,6 +32,31 @@ func TestIsPublic(t *testing.T) {
 		"ff02::1":             false,
 		"::ffff:192.168.1.1":  false,
 		"::ffff:93.184.215.1": true,
+		"0.1.2.3":             false,
+		"192.0.0.8":           false,
+		"192.0.1.1":           true,
+		"192.0.2.1":           false,
+		"192.88.99.1":         false,
+		"198.17.255.255":      true,
+		"198.18.0.1":          false,
+		"198.19.255.255":      false,
+		"198.20.0.1":          true,
+		"198.51.100.1":        false,
+		"203.0.113.1":         false,
+		"240.0.0.1":           false,
+		"255.255.255.255":     false,
+		"64:ff9b::a01:203":    false, // NAT64 of 10.1.2.3
+		"64:ff9b::7f00:1":     false, // NAT64 of 127.0.0.1
+		"64:ff9b::5db8:d70e":  true,  // NAT64 of 93.184.215.14
+		"64:ff9b:1::1":        false,
+		"100::1":              false,
+		"2001::1":             false,
+		"2001:db8::1":         false,
+		"2001:4860::8888":     true,
+		"2002:a01:203::1":     false,
+		"3fff::1":             false,
+		"fec0::1":             false,
+		"::a01:203":           false,
 	}
 	for s, want := range cases {
 		if got := isPublic(netip.MustParseAddr(s).Unmap()); got != want {

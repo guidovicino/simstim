@@ -84,19 +84,15 @@ func run(listen, configPath, themesDir string) error {
 		search = feeds.Feedly{Client: source.Client}
 	}
 
-	srv := &http.Server{
-		Addr: listen,
-		Handler: web.New(web.Options{
-			Registry:  registry,
-			Search:    search,
-			Feeds:     d.Feeds,
-			Themes:    set,
-			Prefs:     web.Prefs{ThemeDark: d.ThemeDark, ThemeLight: d.ThemeLight, Mode: d.Mode, Font: d.Font, Size: d.Size},
-			PublicURL: cfg.PublicURL,
-			Version:   version,
-		}),
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	srv := newServer(listen, web.New(web.Options{
+		Registry:  registry,
+		Search:    search,
+		Feeds:     d.Feeds,
+		Themes:    set,
+		Prefs:     web.Prefs{ThemeDark: d.ThemeDark, ThemeLight: d.ThemeLight, Mode: d.Mode, Font: d.Font, Size: d.Size},
+		PublicURL: cfg.PublicURL,
+		Version:   version,
+	}))
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -110,6 +106,23 @@ func run(listen, configPath, themesDir string) error {
 		return err
 	}
 	return nil
+}
+
+// newServer returns the HTTP server, with limits on what a slow or hostile
+// client can hold on to.
+func newServer(listen string, h http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              listen,
+		Handler:           h,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second, // no request has a body worth waiting for
+		WriteTimeout:      60 * time.Second, // longer than web.AddTimeout
+		// Longer than common reverse proxies keep idle connections, so the
+		// proxy closes them first and never reuses one simstim just closed.
+		IdleTimeout: 3 * time.Minute,
+		// The page's own cookies, at 4 KB each, take up to 16 KB.
+		MaxHeaderBytes: 64 << 10,
+	}
 }
 
 // checkHealth asks the simstim listening on listen for /healthz. A wildcard

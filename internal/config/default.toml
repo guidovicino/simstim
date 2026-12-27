@@ -8,11 +8,12 @@
 refresh = "1m"
 
 # The most feeds simstim keeps track of: the defaults plus every feed a
-# visitor has added. Feeds nobody has asked for in 30 days are dropped.
+# visitor has added. Feeds nobody has asked for in 30 days are dropped; when
+# there is no room, a new feed replaces the visitor feed unasked for longest.
 max_feeds = 1000
 
-# simstim refuses to fetch feeds from private, loopback and link-local
-# addresses, so visitors cannot use it to probe your network. Set to true
+# simstim refuses to fetch feeds from private, loopback, link-local and
+# reserved addresses, so visitors cannot use it to probe your network. Set to true
 # to allow feeds hosted on your own LAN.
 allow_private_networks = false
 

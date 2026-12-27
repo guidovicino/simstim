@@ -23,9 +23,17 @@ const (
 	parallelFetches = 16
 )
 
-// ErrFull is returned when the registry already holds its maximum number of
-// feeds.
+// startupRetries are the waits before each new try at the default feeds that
+// failed when simstim started. Together they stay under the shortest refresh
+// interval, a minute.
+var startupRetries = []time.Duration{3 * time.Second, 6 * time.Second, 12 * time.Second, 24 * time.Second}
+
+// ErrFull is returned when the registry holds its maximum number of feeds
+// and none of them can be replaced.
 var ErrFull = errors.New("too many feeds")
+
+// ErrLimited is returned when too many unknown feeds were asked for lately.
+var ErrLimited = errors.New("too many new feeds")
 
 // Item is one headline.
 type Item struct {
@@ -69,6 +77,11 @@ type Registry struct {
 
 	mu      sync.Mutex
 	entries map[string]*entry
+	// onDemand limits the fetches visitors cause, so nobody can fill the
+	// registry in one go or use it to probe other hosts at speed. It is one
+	// limit for everybody: behind a proxy the client's address cannot be
+	// trusted. Feeds that have worked before are never limited.
+	onDemand bucket
 }
 
 // NewRegistry returns a registry holding the default feeds, which never
@@ -80,6 +93,8 @@ func NewRegistry(source Source, defaults []string, max int) *Registry {
 		now:     time.Now,
 		slots:   make(chan struct{}, parallelFetches),
 		entries: make(map[string]*entry),
+
+		onDemand: newBucket(onDemandBurst, onDemandEvery),
 	}
 	for _, u := range defaults {
 		r.entries[u] = &entry{feed: Feed{URL: u}, pinned: true}
@@ -89,32 +104,40 @@ func NewRegistry(source Source, defaults []string, max int) *Registry {
 
 // Feeds returns the feeds for urls, in the same order, and marks them as
 // wanted. An unknown URL is registered and fetched in the background, so it
-// comes back without items this time; once the registry is full, unknown
-// URLs are skipped.
+// comes back without items this time. One that cannot be admitted comes back
+// without items too, so it stays on the visitor's list, but is not
+// registered: the next visit tries again.
 func (r *Registry) Feeds(ctx context.Context, urls []string) []Feed {
 	r.mu.Lock()
 	now := r.now()
+	// Mark the known ones first, so a new feed never replaces another one
+	// from the same list.
+	for _, u := range urls {
+		if e, ok := r.entries[u]; ok {
+			e.wanted = now
+		}
+	}
 	out := make([]Feed, 0, len(urls))
 	var added []Feed
-	skipped := 0
+	var putOff int
+	var why error
 	for _, u := range urls {
 		e, ok := r.entries[u]
 		if !ok {
-			if len(r.entries) >= r.max {
-				skipped++
+			var err error
+			if e, err = r.admit(u, now); err != nil {
+				putOff, why = putOff+1, err
+				out = append(out, Feed{URL: u})
 				continue
 			}
-			e = &entry{feed: Feed{URL: u}}
-			r.entries[u] = e
 			added = append(added, e.feed)
 		}
-		e.wanted = now
 		out = append(out, e.feed)
 	}
 	r.mu.Unlock()
 
-	if skipped > 0 {
-		slog.Warn("feed registry full, feeds skipped", "max_feeds", r.max, "skipped", skipped)
+	if putOff > 0 {
+		slog.Warn("new feeds put off", "count", putOff, "max_feeds", r.max, "err", why)
 	}
 	if len(added) > 0 {
 		// The fetch outlives the request that asked for it.
@@ -123,17 +146,74 @@ func (r *Registry) Feeds(ctx context.Context, urls []string) []Feed {
 	return out
 }
 
+// admit registers an unknown feed, within the on-demand limit. In a full
+// registry it replaces the visitor feed that has gone unasked for longest,
+// so filling the registry cannot lock new feeds out. The caller holds r.mu.
+func (r *Registry) admit(url string, now time.Time) (*entry, error) {
+	var oldest string
+	if len(r.entries) >= r.max {
+		wanted := now // a feed asked for right now is not replaced
+		for u, e := range r.entries {
+			if !e.pinned && e.wanted.Before(wanted) {
+				oldest, wanted = u, e.wanted
+			}
+		}
+		if oldest == "" {
+			return nil, ErrFull
+		}
+	}
+	if !r.onDemand.take(now) {
+		return nil, ErrLimited
+	}
+	if oldest != "" {
+		slog.Info("feed registry full, feed replaced", "max_feeds", r.max, "url", oldest)
+		delete(r.entries, oldest)
+	}
+	e := &entry{feed: Feed{URL: url}, wanted: now}
+	r.entries[url] = e
+	return e, nil
+}
+
 // Run refreshes every feed now and then at each interval, until ctx ends.
+// Right after the first refresh it retries the default feeds that failed.
 func (r *Registry) Run(ctx context.Context, every time.Duration) {
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
+	r.Refresh(ctx)
+	r.retryDefaults(ctx)
 	for {
-		r.Refresh(ctx)
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			r.Refresh(ctx)
 		}
+	}
+}
+
+// retryDefaults fetches the default feeds that have never worked again, a
+// few times and ever less often. At boot simstim may start before the network
+// is ready; without this the page would stay empty until the next refresh.
+func (r *Registry) retryDefaults(ctx context.Context) {
+	for _, wait := range startupRetries {
+		var pending []Feed
+		r.mu.Lock()
+		for _, e := range r.entries {
+			if e.pinned && e.feed.Updated.IsZero() {
+				pending = append(pending, e.feed)
+			}
+		}
+		r.mu.Unlock()
+		if len(pending) == 0 {
+			return
+		}
+		slog.Info("default feeds not read yet, trying again", "feeds", len(pending), "in", wait)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		r.fetchAll(ctx, pending)
 	}
 }
 
@@ -160,14 +240,40 @@ func (r *Registry) Refresh(ctx context.Context) {
 func (r *Registry) fetchAll(ctx context.Context, list []Feed) {
 	var wg sync.WaitGroup
 	for _, prev := range list {
-		r.slots <- struct{}{}
-		wg.Go(func() {
-			defer func() { <-r.slots }()
-			next, err := r.source.Fetch(ctx, prev)
-			r.store(next, err)
-		})
+		wg.Go(func() { r.fetch(ctx, prev) })
 	}
 	wg.Wait()
+}
+
+// fetch waits for a free slot, fetches one feed and stores the outcome. When
+// ctx ends first, it gives up: that says nothing about the feed, so no error
+// is recorded, and a visitor feed that never worked is dropped.
+func (r *Registry) fetch(ctx context.Context, prev Feed) (Feed, error) {
+	select {
+	case r.slots <- struct{}{}:
+		defer func() { <-r.slots }()
+	case <-ctx.Done():
+		r.abandon(prev.URL, ctx.Err())
+		return prev, ctx.Err()
+	}
+	next, err := r.source.Fetch(ctx, prev)
+	if err != nil && ctx.Err() != nil {
+		r.abandon(prev.URL, ctx.Err())
+		return prev, ctx.Err()
+	}
+	r.store(next, err)
+	return next, err
+}
+
+// abandon forgets a feed whose fetch was given up, unless it is a default
+// feed or has worked before.
+func (r *Registry) abandon(url string, why error) {
+	slog.Info("feed fetch given up", "url", url, "err", why)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if e, ok := r.entries[url]; ok && !e.pinned && e.feed.Updated.IsZero() {
+		delete(r.entries, url)
+	}
 }
 
 // store saves the outcome of a fetch. A failure keeps the last good items
@@ -196,28 +302,33 @@ func (r *Registry) store(f Feed, err error) {
 
 // Add registers a feed and fetches it now, unless it is known and has
 // worked before. It returns the fetched feed, or why it could not be read;
-// a visitor feed that cannot be read is not kept.
+// a visitor feed that cannot be read is not kept. It gives up when ctx ends.
 func (r *Registry) Add(ctx context.Context, url string) (Feed, error) {
+	prev, err := r.prepare(url)
+	if err != nil || !prev.Updated.IsZero() {
+		return prev, err
+	}
+	return r.fetch(ctx, prev)
+}
+
+// prepare marks a feed as wanted, registering it if needed, and returns its
+// state. One that has never worked is about to be fetched, so it counts
+// towards the on-demand limit even when it is registered already.
+func (r *Registry) prepare(url string) (Feed, error) {
 	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := r.now()
 	e, ok := r.entries[url]
 	if !ok {
-		if len(r.entries) >= r.max {
-			r.mu.Unlock()
-			return Feed{}, ErrFull
+		e, err := r.admit(url, now)
+		if err != nil {
+			return Feed{}, err
 		}
-		e = &entry{feed: Feed{URL: url}}
-		r.entries[url] = e
+		return e.feed, nil
 	}
-	e.wanted = r.now()
-	prev := e.feed
-	r.mu.Unlock()
-
-	if !prev.Updated.IsZero() {
-		return prev, nil
+	if e.feed.Updated.IsZero() && !r.onDemand.take(now) {
+		return Feed{}, ErrLimited
 	}
-	r.slots <- struct{}{}
-	next, err := r.source.Fetch(ctx, prev)
-	<-r.slots
-	r.store(next, err)
-	return next, err
+	e.wanted = now
+	return e.feed, nil
 }
