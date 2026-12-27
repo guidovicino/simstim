@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -46,10 +47,17 @@ func (f fakeRegistry) Feeds(_ context.Context, urls []string) []feeds.Feed {
 }
 
 // Add knows the feeds it holds; any other URL is not a feed, except
-// "https://full.example/", which finds the registry full.
+// "https://full.example/", which finds the registry full, and
+// "https://limited.example/", which is over the limit.
 func (f fakeRegistry) Add(_ context.Context, url string) (feeds.Feed, error) {
 	if url == "https://full.example/" {
 		return feeds.Feed{}, feeds.ErrFull
+	}
+	if url == "https://limited.example/" {
+		return feeds.Feed{}, feeds.ErrLimited
+	}
+	if url == "https://internal.example/" {
+		return feeds.Feed{}, fmt.Errorf("%w 10.1.2.3", feeds.ErrBlockedAddress)
 	}
 	for _, known := range f {
 		if known.URL == url {
@@ -116,11 +124,14 @@ func TestIndex(t *testing.T) {
 		`Story 20`,
 		`role="switch" aria-checked="false" aria-label="Read more">Show More</button>`,
 		`<a class="comments" href="https://short.example/1/comments"`,
-		`Last update failed: HTTP 429`,
+		`<p class="status">Last update failed</p>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
+	}
+	if strings.Contains(body, "HTTP 429") {
+		t.Error("why a fetch failed belongs in the log, not on the page")
 	}
 	if strings.Contains(body, `data-feed="https://waiting.example/rss"`) {
 		t.Error("a feed with no items should not get a section")
@@ -303,6 +314,7 @@ func TestAddFeedAPI(t *testing.T) {
 	cases := map[string]int{
 		"https://not-a-feed.example/": http.StatusUnprocessableEntity,
 		"https://full.example/":       http.StatusServiceUnavailable,
+		"https://limited.example/":    http.StatusTooManyRequests,
 		"ftp://example.com/":          http.StatusBadRequest,
 		"":                            http.StatusBadRequest,
 	}
@@ -311,6 +323,12 @@ func TestAddFeedAPI(t *testing.T) {
 		if code != want || body["error"] == "" {
 			t.Errorf("%q: %d %v, want %d with an error", u, code, body, want)
 		}
+	}
+	// Every failed fetch looks the same from outside.
+	_, blocked, _ := request(t, h, http.MethodPost, "/api/feeds?url="+url.QueryEscape("https://internal.example/"))
+	_, unreadable, _ := request(t, h, http.MethodPost, "/api/feeds?url="+url.QueryEscape("https://not-a-feed.example/"))
+	if blocked["error"] != "could not read a feed at that address" || blocked["error"] != unreadable["error"] {
+		t.Errorf("errors tell failures apart: %v, %v", blocked, unreadable)
 	}
 	if code, _, _ := request(t, h, http.MethodGet, "/api/feeds?url=x"); code != http.StatusMethodNotAllowed {
 		t.Errorf("GET api/feeds: %d", code)
@@ -569,5 +587,37 @@ func TestAge(t *testing.T) {
 	}
 	if got := age(time.Time{}, now); got != "" {
 		t.Errorf("age(zero) = %q, want empty", got)
+	}
+}
+
+func TestSecurityHeaders(t *testing.T) {
+	h := newHandler(registry, nil, defaults)
+	for _, path := range []string{"/", "/static/app.js", mustTheme(t, "nord").Href, "/healthz", "/nope"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/"+strings.TrimPrefix(path, "/"), nil))
+		for name, want := range map[string]string{
+			"Content-Security-Policy": contentPolicy,
+			"X-Content-Type-Options":  "nosniff",
+			"Referrer-Policy":         "same-origin",
+		} {
+			if got := rec.Header().Get(name); got != want {
+				t.Errorf("%s: %s = %q, want %q", path, name, got, want)
+			}
+		}
+	}
+
+	// The page must stay within the policy: the only inline block is the
+	// stylesheet whose hash it holds, and nothing uses style or on* attributes.
+	_, body := get(t, h, "/")
+	_, rest, _ := strings.Cut(body, "<style>")
+	inline, _, _ := strings.Cut(rest, "</style>")
+	if !strings.Contains(contentPolicy, "'"+cspHash(inline)+"'") {
+		t.Error("the policy does not allow the page's inline stylesheet")
+	}
+	if n := strings.Count(body, "<style"); n != 1 {
+		t.Errorf("%d inline stylesheets, want 1", n)
+	}
+	if bad := regexp.MustCompile(`<script>|\sstyle="|\son[a-z]+="`).FindString(body); bad != "" {
+		t.Errorf("the policy blocks %q", bad)
 	}
 }

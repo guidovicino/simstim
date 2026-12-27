@@ -101,6 +101,12 @@ headers: every link it emits is relative, so it works on its own host name
 or under a sub-path. Under a sub-path the page address must end with a slash
 (`/news/`, not `/news`); both examples below redirect to it.
 
+simstim can stay public without a login. It sends its own security headers,
+a Content-Security-Policy included, so the proxy need not add them. New feeds
+are limited for all visitors together, since the client's address cannot be
+trusted behind a proxy: 100 at once, then one a minute. Feeds simstim already
+knows are never limited. Why a feed failed is only in the log.
+
 Visitors' choices live in cookies set by the page itself; on HTTPS they are
 marked `Secure`.
 

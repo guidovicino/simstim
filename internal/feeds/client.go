@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
 	"syscall"
 	"time"
 )
@@ -22,13 +23,45 @@ const (
 // refuses to connect to.
 var ErrBlockedAddress = errors.New("blocked address")
 
-// sharedAddressSpace is 100.64.0.0/10 (RFC 6598), used by carrier-grade NAT
-// and overlay networks such as Tailscale; it is private in practice.
-var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
+// Reserved blocks the netip predicates do not cover. The first two are the
+// ones that reach real machines: "this network" and carrier-grade NAT, which
+// overlay networks such as Tailscale also use.
+var reserved = prefixes(
+	"0.0.0.0/8",       // this network (RFC 791)
+	"100.64.0.0/10",   // shared address space (RFC 6598)
+	"192.0.0.0/24",    // IETF protocol assignments (RFC 6890)
+	"192.0.2.0/24",    // documentation (RFC 5737)
+	"192.88.99.0/24",  // 6to4 relays, deprecated (RFC 7526)
+	"198.18.0.0/15",   // benchmarking (RFC 2544)
+	"198.51.100.0/24", // documentation (RFC 5737)
+	"203.0.113.0/24",  // documentation (RFC 5737)
+	"240.0.0.0/4",     // future use and broadcast (RFC 1112)
+	"2001::/23",       // IETF protocol assignments, Teredo included (RFC 2928)
+	"2001:db8::/32",   // documentation (RFC 3849)
+	"2002::/16",       // 6to4, which embeds an IPv4 address (RFC 3056)
+	"3fff::/20",       // documentation (RFC 9637)
+)
+
+var (
+	// globalUnicast holds every public IPv6 address assigned so far.
+	globalUnicast = netip.MustParsePrefix("2000::/3")
+	// nat64 embeds an IPv4 address in its last four bytes (RFC 6052). An
+	// IPv6-only host reaches IPv4 sites through it, so the embedded address
+	// decides.
+	nat64 = netip.MustParsePrefix("64:ff9b::/96")
+)
+
+func prefixes(list ...string) []netip.Prefix {
+	out := make([]netip.Prefix, len(list))
+	for i, s := range list {
+		out[i] = netip.MustParsePrefix(s)
+	}
+	return out
+}
 
 // NewClient returns the HTTP client used to fetch feeds. Unless allowPrivate
 // is set, it refuses to connect to private, loopback, link-local, multicast
-// and unspecified addresses. The check runs on the resolved address of every
+// and reserved addresses. The check runs on the resolved address of every
 // connection, so it also covers redirects and DNS answers that change.
 // Proxy environment variables are ignored: simstim always connects directly.
 // It speaks HTTP/1.1 only: some sites, Hacker News among them, refuse Go's
@@ -70,8 +103,18 @@ func refusePrivate(_, address string, _ syscall.RawConn) error {
 	return nil
 }
 
+// isPublic reports whether ip, already unmapped, is an ordinary address on
+// the internet.
 func isPublic(ip netip.Addr) bool {
-	return !(ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() ||
-		ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() ||
-		ip.IsMulticast() || ip.IsUnspecified() || sharedAddressSpace.Contains(ip))
+	if nat64.Contains(ip) {
+		b := ip.As16()
+		ip = netip.AddrFrom4([4]byte(b[12:]))
+	}
+	if ip.Is6() && !globalUnicast.Contains(ip) {
+		return false
+	}
+	if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsMulticast() {
+		return false
+	}
+	return !slices.ContainsFunc(reserved, func(p netip.Prefix) bool { return p.Contains(ip) })
 }

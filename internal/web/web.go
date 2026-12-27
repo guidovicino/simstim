@@ -8,7 +8,9 @@ package web
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"embed"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -47,6 +49,10 @@ const (
 	expandedCookie = "expanded"
 	foldedCookie   = "folded"
 )
+
+// AddTimeout bounds api/feeds: the wait for a free slot plus the fetch. The
+// server's write timeout must be longer, or the answer is lost.
+const AddTimeout = 30 * time.Second
 
 // maxVisitorFeeds caps the visitor's list, as spike.news caps an import.
 const maxVisitorFeeds = 100
@@ -198,19 +204,26 @@ func New(o Options) http.Handler {
 		serveAsset(w, a)
 	})
 
-	// Edit mode validates a feed before adding it to the visitor's list.
+	// Edit mode validates a feed before adding it to the visitor's list. Why
+	// a fetch failed goes to the log only, where the registry writes it: it
+	// would tell the client about the DNS and the hosts simstim can see.
 	mux.HandleFunc("POST /api/feeds", func(w http.ResponseWriter, r *http.Request) {
 		u := r.URL.Query().Get("url")
 		if !config.IsFeedURL(u) {
 			writeError(w, http.StatusBadRequest, "not an http(s) address")
 			return
 		}
-		f, err := reg.Add(r.Context(), u)
+		ctx, cancel := context.WithTimeout(r.Context(), AddTimeout)
+		defer cancel()
+		f, err := reg.Add(ctx, u)
 		switch {
 		case errors.Is(err, feeds.ErrFull):
 			writeError(w, http.StatusServiceUnavailable, "this simstim tracks too many feeds already")
+		case errors.Is(err, feeds.ErrLimited):
+			w.Header().Set("Retry-After", "60")
+			writeError(w, http.StatusTooManyRequests, "too many new feeds right now, try again in a few minutes")
 		case err != nil:
-			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			writeError(w, http.StatusUnprocessableEntity, "could not read a feed at that address")
 		default:
 			writeJSON(w, http.StatusOK, toRow(f))
 		}
@@ -234,7 +247,39 @@ func New(o Options) http.Handler {
 	}
 
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
-	return recoverPanics(mux)
+	return secureHeaders(recoverPanics(mux))
+}
+
+// contentPolicy allows what the page uses and nothing else: its own files,
+// the one inline stylesheet (by hash) and the sources' favicons.
+var contentPolicy = strings.Join([]string{
+	"default-src 'none'",
+	"script-src 'self'",
+	"style-src 'self' '" + cspHash(string(fontCSS)) + "'",
+	"font-src 'self'",
+	"img-src 'self' " + iconService,
+	"connect-src 'self'",
+	"manifest-src 'self'",
+	"form-action 'self'",
+	"base-uri 'none'",
+	"frame-ancestors 'none'",
+}, "; ")
+
+// cspHash returns the CSP source that allows an inline block holding s.
+func cspHash(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
+}
+
+// secureHeaders sets the security headers on every response.
+func secureHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", contentPolicy)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "same-origin")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // showError answers with the error page, as spike.news shows its own when
@@ -440,8 +485,10 @@ func age(t, now time.Time) string {
 	return fmt.Sprintf("%dy", d/(365*day))
 }
 
-// icon returns the favicon of the feed's website, through DuckDuckGo's icon
-// service. static/app.js swaps in the simstim logo when it fails to load.
+// iconService is DuckDuckGo's icon service.
+const iconService = "https://icons.duckduckgo.com"
+
+// icon returns the favicon of the feed's website, through iconService. static/app.js swaps in the simstim logo when it fails to load.
 func icon(f feeds.Feed) string {
 	host := ""
 	if u, err := url.Parse(f.Site); err == nil {
@@ -452,7 +499,7 @@ func icon(f feeds.Feed) string {
 			host = u.Hostname()
 		}
 	}
-	return "https://icons.duckduckgo.com/ip3/" + url.PathEscape(host) + ".ico"
+	return iconService + "/ip3/" + url.PathEscape(host) + ".ico"
 }
 
 // cookieList decodes a cookie holding a URI-encoded JSON array of strings.

@@ -367,7 +367,7 @@ function setRows(rows) {
 async function checkFeed(url) {
   const res = await fetch("api/feeds?url=" + encodeURIComponent(url), { method: "POST" });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(body.error || `HTTP ${res.status}`), { status: res.status });
   return body;
 }
 
@@ -383,7 +383,7 @@ async function addFeed(url) {
     return true;
   } catch (err) {
     console.error("addFeed", err);
-    notify("danger", "Bad RSS feed");
+    notify("danger", err.status === 429 ? "Too many new feeds right now - try again in a few minutes" : "Bad RSS feed");
     return false;
   } finally {
     spinner(false);
