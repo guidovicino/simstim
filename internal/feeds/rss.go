@@ -22,6 +22,12 @@ const (
 	// snippetLength caps a headline made from an item's text when the item
 	// has no title, in characters.
 	snippetLength = 160
+
+	// What is kept of a feed is capped too, so that a hostile one cannot use
+	// up the memory. Ordinary feeds stay well below.
+	maxText      = 300  // a title or an error, in characters
+	maxLink      = 2048 // an address, in bytes; longer ones are left out
+	maxValidator = 1024 // an ETag or Last-Modified, in bytes; same
 )
 
 // RSS fetches RSS, Atom and JSON Feed documents over HTTP.
@@ -78,13 +84,13 @@ func (s RSS) Fetch(ctx context.Context, prev Feed) (Feed, error) {
 	list, latest := items(parsed, base, now)
 	next := Feed{
 		URL:          prev.URL,
-		Title:        oneLine(parsed.Title),
+		Title:        clip(oneLine(parsed.Title), maxText),
 		Site:         resolve(base, parsed.Link),
 		Items:        list,
 		Latest:       latest,
 		Updated:      now,
-		etag:         resp.Header.Get("ETag"),
-		lastModified: resp.Header.Get("Last-Modified"),
+		etag:         validator(resp.Header.Get("ETag")),
+		lastModified: validator(resp.Header.Get("Last-Modified")),
 	}
 	if next.Site == "" {
 		next.Site = (&url.URL{Scheme: base.Scheme, Host: base.Host, Path: "/"}).String()
@@ -112,7 +118,7 @@ func items(f *gofeed.Feed, base *url.URL, now time.Time) ([]Item, time.Time) {
 		if len(out) == MaxItems {
 			break
 		}
-		item := Item{Title: oneLine(it.Title), Link: resolve(base, it.Link)}
+		item := Item{Title: clip(oneLine(it.Title), maxText), Link: resolve(base, it.Link)}
 		if item.Title == "" {
 			item.Title = snippet(it.Description)
 		}
@@ -148,8 +154,17 @@ func date(it *gofeed.Item) time.Time {
 	return time.Time{}
 }
 
-// resolve returns ref as an absolute http(s) URL, or "" when it is empty or
-// uses any other scheme.
+// validator returns a caching header worth sending back, or "" when it is
+// too long to keep.
+func validator(s string) string {
+	if len(s) > maxValidator {
+		return ""
+	}
+	return s
+}
+
+// resolve returns ref as an absolute http(s) URL, or "" when it is empty, too
+// long or uses any other scheme.
 func resolve(base *url.URL, ref string) string {
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
@@ -159,18 +174,33 @@ func resolve(base *url.URL, ref string) string {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return ""
 	}
-	return u.String()
+	if s := u.String(); len(s) <= maxLink {
+		return s
+	}
+	return ""
 }
 
 var tag = regexp.MustCompile(`<[^>]*>`)
 
 // snippet turns an HTML fragment into a short line of plain text.
 func snippet(s string) string {
-	s = oneLine(html.UnescapeString(tag.ReplaceAllString(s, " ")))
-	if r := []rune(s); len(r) > snippetLength {
-		s = strings.TrimSpace(string(r[:snippetLength-1])) + "…"
+	return clip(oneLine(html.UnescapeString(tag.ReplaceAllString(s, " "))), snippetLength)
+}
+
+// clip shortens s to at most limit characters, ending in "…" when it cuts.
+// The result is always a copy: a part of s would keep all of it in memory.
+func clip(s string, limit int) string {
+	n, cut := 0, 0
+	for i := range s {
+		switch n {
+		case limit - 1:
+			cut = i
+		case limit:
+			return strings.TrimSpace(s[:cut]) + "…"
+		}
+		n++
 	}
-	return s
+	return strings.Clone(s)
 }
 
 // oneLine collapses every run of whitespace into a single space.

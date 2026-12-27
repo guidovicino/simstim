@@ -2,13 +2,17 @@ package feeds
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 const sample = `<?xml version="1.0"?>
@@ -192,5 +196,87 @@ func TestRSSLatestAtomUpdatedAndFuture(t *testing.T) {
 	}
 	if got.Latest.Before(before) || got.Latest.After(time.Now()) {
 		t.Errorf("future date not capped to now: %v", got.Latest)
+	}
+}
+
+func TestClip(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"", ""},
+		{"abcde", "abcde"},
+		{"abcdef", "abcd…"},
+		{"èèèèè", "èèèèè"},
+		{"èèèèèè", "èèèè…"},
+		{"abc def", "abc…"},
+	} {
+		if got := clip(c.in, 5); got != c.want {
+			t.Errorf("clip(%q, 5) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+// oversized is a feed that is as wasteful as it can be: a huge title, a
+// short one padded with blanks, and huge links.
+func oversized() string {
+	long, blank := strings.Repeat("x", 3<<20), strings.Repeat(" ", 3<<20)
+	return `<rss version="2.0"><channel><title>` + long + `</title><link>https://example.com/` + long[:maxLink] + `</link>` +
+		`<item><title>` + long[:maxText+1] + `</title><link>https://example.com/1</link><comments>https://example.com/` + long[:maxLink] + `</comments></item>` +
+		`<item><title>short` + blank + `</title><link>https://example.com/2</link></item>` +
+		`<item><title>No usable link</title><link>https://example.com/` + long[:maxLink] + `</link></item>` +
+		`</channel></rss>`
+}
+
+func TestFetchCapsWhatItKeeps(t *testing.T) {
+	body := oversized()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"`+strings.Repeat("e", maxValidator)+`"`)
+		io.WriteString(w, body)
+	}))
+	defer srv.Close()
+	src := RSS{Client: NewClient(true)}
+
+	heap := func() uint64 {
+		runtime.GC()
+		runtime.GC()
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		return m.HeapAlloc
+	}
+	before := heap()
+	var kept []Feed
+	for range 5 {
+		f, err := src.Fetch(context.Background(), Feed{URL: srv.URL})
+		if err != nil {
+			t.Fatal(err)
+		}
+		kept = append(kept, f)
+	}
+	if after := heap(); after > before+5<<20 {
+		t.Errorf("5 feeds keep %d MB in memory", (after-before)>>20)
+	}
+
+	f := kept[0]
+	if n := utf8.RuneCountInString(f.Title); n != maxText {
+		t.Errorf("feed title has %d characters, want %d", n, maxText)
+	}
+	if f.Site != srv.URL+"/" || f.etag != "" {
+		t.Errorf("oversized site or ETag kept: %d and %d bytes", len(f.Site), len(f.etag))
+	}
+	if len(f.Items) != 2 {
+		t.Fatalf("%d items, want 2: one has no usable link", len(f.Items))
+	}
+	if n := utf8.RuneCountInString(f.Items[0].Title); n != maxText || f.Items[0].Comments != "" {
+		t.Errorf("first item: %d characters, comments of %d bytes", n, len(f.Items[0].Comments))
+	}
+	if f.Items[1].Title != "short" {
+		t.Errorf("second title has %d bytes", len(f.Items[1].Title))
+	}
+	runtime.KeepAlive(kept)
+}
+
+func TestRegistryCapsErrors(t *testing.T) {
+	r := NewRegistry(&fakeSource{}, []string{"https://a.example"}, 1)
+	r.store(Feed{URL: "https://a.example"}, errors.New(strings.Repeat("x", 1<<20)))
+	if got := r.Feeds(context.Background(), []string{"https://a.example"}); utf8.RuneCountInString(got[0].Err) != maxText {
+		t.Errorf("error of %d bytes kept", len(got[0].Err))
 	}
 }
