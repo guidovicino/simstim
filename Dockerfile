@@ -2,7 +2,7 @@
 
 # Build on the host's platform and cross-compile, so multi-arch images need
 # no emulation. Keep the Go version in step with mise.toml and go.mod.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
