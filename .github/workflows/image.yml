@@ -24,6 +24,9 @@ jobs:
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
       - run: go test ./...
+      # Fails on known vulnerabilities in code simstim actually calls, the
+      # standard library included.
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   image:
     needs: test
