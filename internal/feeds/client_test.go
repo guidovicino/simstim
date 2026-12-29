@@ -6,6 +6,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -61,6 +62,31 @@ func TestIsPublic(t *testing.T) {
 	for s, want := range cases {
 		if got := isPublic(netip.MustParseAddr(s).Unmap()); got != want {
 			t.Errorf("isPublic(%s) = %v, want %v", s, got, want)
+		}
+	}
+}
+
+func TestOnLocalNetwork(t *testing.T) {
+	var addrs []net.Addr
+	for _, s := range []string{"192.168.1.24/24", "fe80::1/64", "2a01:e11:1:2::24/64", "2a01:e11:1:3::5/128", "2a01:e22::1/56"} {
+		ip, n, err := net.ParseCIDR(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		addrs = append(addrs, &net.IPNet{IP: ip, Mask: n.Mask})
+	}
+	cases := map[string]bool{
+		"2a01:e11:1:2::24":     true, // this machine
+		"2a01:e11:1:2::99":     true, // a neighbour
+		"2a01:e11:1:3::99":     true, // a neighbour, with a DHCPv6 address here
+		"2a01:e22:0:ff::1":     true, // inside the /56
+		"2a01:e11:1:4::1":      false,
+		"2a01:e22:0:100::1":    false,
+		"2606:4700:4700::1111": false,
+	}
+	for s, want := range cases {
+		if got := onLocalNetwork(netip.MustParseAddr(s), addrs); got != want {
+			t.Errorf("onLocalNetwork(%s) = %v, want %v", s, got, want)
 		}
 	}
 }

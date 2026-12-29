@@ -68,7 +68,8 @@ Section titles and links come from the feeds themselves.
 Each visitor can change their own list of sources from the settings button:
 add a feed by URL, remove, reorder, reset to the defaults, and export or
 import the list as a text file. The list lives in a cookie in the visitor's
-browser; there are no accounts.
+browser; there are no accounts. A browser without a list of its own, or reset to
+the defaults, follows the defaults when they change.
 
 The [`packs/`](packs/) directory holds ready-made lists to import: `spike`
 (the built-in defaults, after spike.news), `italian` (the main Italian

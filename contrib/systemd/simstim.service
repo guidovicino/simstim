@@ -25,7 +25,8 @@ ProtectKernelModules=yes
 # ProtectKernelTunables and ProtectControlGroups are left out: remounting
 # /proc/sys and /sys/fs/cgroup fails in containers, and an unprivileged
 # user cannot write there anyway.
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# AF_NETLINK is for reading the local networks, which feeds may not be on.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 RestrictNamespaces=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes

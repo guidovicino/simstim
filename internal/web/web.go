@@ -247,7 +247,9 @@ func New(o Options) http.Handler {
 	}
 
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
-	return secureHeaders(recoverPanics(mux))
+	// Other websites must not make a visitor's browser add feeds here.
+	sameOrigin := http.NewCrossOriginProtection()
+	return secureHeaders(recoverPanics(sameOrigin.Handler(mux)))
 }
 
 // contentPolicy allows what the page uses and nothing else: its own files,

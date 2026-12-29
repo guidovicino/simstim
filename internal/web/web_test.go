@@ -335,6 +335,30 @@ func TestAddFeedAPI(t *testing.T) {
 	}
 }
 
+func TestAddFeedRefusesOtherSites(t *testing.T) {
+	h := newHandler(registry, nil, defaults)
+	cases := []struct {
+		header, value string
+		want          int
+	}{
+		{"Sec-Fetch-Site", "same-origin", http.StatusOK},
+		{"Sec-Fetch-Site", "cross-site", http.StatusForbidden},
+		{"Sec-Fetch-Site", "same-site", http.StatusForbidden},
+		// Browsers leave Sec-Fetch-Site out on plain HTTP.
+		{"Origin", "http://example.com", http.StatusOK},
+		{"Origin", "https://evil.example", http.StatusForbidden},
+	}
+	for _, c := range cases {
+		r := httptest.NewRequest(http.MethodPost, "/api/feeds?url="+url.QueryEscape("https://example.com/feed"), nil)
+		r.Header.Set(c.header, c.value)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.want {
+			t.Errorf("%s: %s: %d, want %d", c.header, c.value, w.Code, c.want)
+		}
+	}
+}
+
 func TestSearchAPI(t *testing.T) {
 	if code, _, _ := request(t, newHandler(registry, nil, defaults), http.MethodGet, "/api/search?q=nyt"); code != http.StatusNotFound {
 		t.Errorf("search off: %d, want 404", code)

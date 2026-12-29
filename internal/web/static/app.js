@@ -35,6 +35,10 @@ function writeCookie(name, value) {
   document.cookie = `${name}=${encodeCookie(value)}; max-age=${COOKIE_MAX_AGE}; samesite=lax${secure}`;
 }
 
+function deleteCookie(name) {
+  document.cookie = `${name}=; max-age=0; samesite=lax`;
+}
+
 // Toasts: a message that goes away after five seconds, or when clicked.
 function notify(type, message) {
   const toast = document.createElement("button");
@@ -364,7 +368,8 @@ function setRows(rows) {
 }
 
 // resetFeeds goes back to the default feeds. It asks the server for them: the
-// ones in this page may have changed since it was loaded.
+// ones in this page may have changed since it was loaded. It leaves no feeds
+// cookie, so this browser follows the defaults when they change again.
 async function resetFeeds() {
   const button = document.getElementById("reset");
   button.disabled = true;
@@ -374,7 +379,8 @@ async function resetFeeds() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const fresh = new DOMParser().parseFromString(await res.text(), "text/html").getElementById("default-rows");
     if (!fresh) throw new Error("no default feeds in the page");
-    setRows([...fresh.content.children]);
+    editList.replaceChildren(...fresh.content.children);
+    deleteCookie("feeds");
     editList.querySelectorAll("img.icon").forEach(watchIcon);
   } catch (err) {
     console.error("resetFeeds", err);

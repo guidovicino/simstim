@@ -107,6 +107,15 @@ are limited for all visitors together, since the client's address cannot be
 trusted behind a proxy: 100 at once, then one a minute. Feeds simstim already
 knows are never limited. Why a feed failed is only in the log.
 
+simstim refuses to fetch from private addresses and from the IPv6 networks it
+is directly on. It cannot tell other networks of yours with public addresses,
+such as another VLAN, the LAN around a container bridge or your router's public
+address: if that matters, block them for simstim in the firewall.
+
+Only simstim's own page may add feeds. On plain HTTP, browsers let simstim check
+that only by comparing `Origin` with `Host`, so the proxy must pass the original
+`Host` on. Caddy does; the nginx examples set it.
+
 Visitors' choices live in cookies set by the page itself; on HTTPS they are
 marked `Secure`.
 
@@ -143,6 +152,7 @@ server {
 
     location / {
         proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $http_host;
     }
 }
 ```
@@ -155,5 +165,6 @@ location = /news {
 }
 location /news/ {
     proxy_pass http://127.0.0.1:8080/;
+    proxy_set_header Host $http_host;
 }
 ```

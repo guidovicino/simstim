@@ -61,7 +61,8 @@ func prefixes(list ...string) []netip.Prefix {
 
 // NewClient returns the HTTP client used to fetch feeds. Unless allowPrivate
 // is set, it refuses to connect to private, loopback, link-local, multicast
-// and reserved addresses. The check runs on the resolved address of every
+// and reserved addresses, and to IPv6 addresses on this machine's own
+// networks, which look public. The check runs on the resolved address of every
 // connection, so it also covers redirects and DNS answers that change.
 // Proxy environment variables are ignored: simstim always connects directly.
 // It speaks HTTP/1.1 only: some sites, Hacker News among them, refuse Go's
@@ -97,10 +98,42 @@ func refusePrivate(_, address string, _ syscall.RawConn) error {
 	if err != nil {
 		return err
 	}
-	if ip := ap.Addr().Unmap(); !isPublic(ip) {
+	ip := ap.Addr().Unmap()
+	if !isPublic(ip) {
 		return fmt.Errorf("%w %s", ErrBlockedAddress, ip)
 	}
+	if ip.Is6() {
+		// Read every time: the provider can change the prefix at any moment.
+		addrs, err := net.InterfaceAddrs()
+		if err != nil {
+			return fmt.Errorf("%w %s: cannot read the local networks: %v", ErrBlockedAddress, ip, err)
+		}
+		if onLocalNetwork(ip, addrs) {
+			return fmt.Errorf("%w %s: on a local network", ErrBlockedAddress, ip)
+		}
+	}
 	return nil
+}
+
+// onLocalNetwork reports whether ip, an IPv6 address, is on the same network
+// as one of addrs, the addresses of this machine. A network is at least a
+// /64: DHCPv6 hands out single addresses, as /128, from one.
+func onLocalNetwork(ip netip.Addr, addrs []net.Addr) bool {
+	for _, a := range addrs {
+		n, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		local, ok := netip.AddrFromSlice(n.IP)
+		if !ok || !local.Unmap().Is6() {
+			continue
+		}
+		ones, _ := n.Mask.Size()
+		if netip.PrefixFrom(local, min(ones, 64)).Contains(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 // isPublic reports whether ip, already unmapped, is an ordinary address on
