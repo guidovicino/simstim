@@ -363,6 +363,28 @@ function setRows(rows) {
   saveFeeds();
 }
 
+// resetFeeds goes back to the default feeds. It asks the server for them: the
+// ones in this page may have changed since it was loaded.
+async function resetFeeds() {
+  const button = document.getElementById("reset");
+  button.disabled = true;
+  spinner(true);
+  try {
+    const res = await fetch(location.href, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const fresh = new DOMParser().parseFromString(await res.text(), "text/html").getElementById("default-rows");
+    if (!fresh) throw new Error("no default feeds in the page");
+    setRows([...fresh.content.children]);
+    editList.querySelectorAll("img.icon").forEach(watchIcon);
+  } catch (err) {
+    console.error("resetFeeds", err);
+    notify("danger", "Could not load the default feeds");
+  } finally {
+    spinner(false);
+    button.disabled = false;
+  }
+}
+
 // checkFeed asks the server to validate and register a feed.
 async function checkFeed(url) {
   const res = await fetch("api/feeds?url=" + encodeURIComponent(url), { method: "POST" });
@@ -545,11 +567,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  document.getElementById("reset").addEventListener("click", () => {
-    const rows = document.getElementById("default-rows").content.cloneNode(true).children;
-    setRows([...rows]);
-    editList.querySelectorAll("img.icon").forEach(watchIcon);
-  });
+  document.getElementById("reset").addEventListener("click", resetFeeds);
 
   document.querySelectorAll("select[data-pref]").forEach((select) => {
     select.addEventListener("change", () => {
