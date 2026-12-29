@@ -1,6 +1,6 @@
 # guido: a personal mix. Italian, world and financial news, tech news,
-# Linux and Fedora, data and AI, cryptography and security, electronics,
-# and a few people worth reading.
+# Linux and Fedora, data, AI and software engineering, cryptography and
+# security, electronics, and a few people worth reading.
 https://www.ilpost.it/feed
 https://www.corriere.it/feed-hp/homepage.xml
 https://www.ilsole24ore.com/rss/finanza.xml
@@ -22,7 +22,10 @@ https://theonion.com/feed/
 https://fedoramagazine.org/feed/
 https://www.phoronix.com/rss.php
 https://simonwillison.net/atom/everything/
+https://magazine.sebastianraschka.com/feed
 https://www.dataengineeringweekly.com/feed
+https://allaboutdata.substack.com/feed
+https://newsletter.pragmaticengineer.com/feed
 https://www.schneier.com/feed/atom/
 https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192
 https://words.filippo.io/rss/
@@ -31,4 +34,5 @@ https://www.jeffgeerling.com/blog.xml
 https://lcamtuf.substack.com/feed
 https://xn--gckvb8fzb.com/index.xml
 https://hackaday.com/blog/feed/
+https://spectrum.ieee.org/feeds/feed.rss
 https://www.theguardian.com/uk/rss
